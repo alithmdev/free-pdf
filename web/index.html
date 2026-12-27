@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Free PDF: put PDFs and iPhone photos together, sort, sign, save</title>
+<meta name="description" content="Put PDFs and photos into one PDF, sort and turn the pages, write on them, sign, and save. iPhone photos (HEIC) work too. No account, and your files stay on your device.">
+<meta name="theme-color" content="#0d5247">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <a class="name" href="./" id="home">Free PDF</a>
+  <div class="tools" id="tools" hidden></div>
+</header>
+<main id="table">
+  <section id="start">
+    <div class="sheet">
+      <h1>Put your papers on the table</h1>
+      <p>PDFs, photos and iPhone photos become one PDF. Sort the pages, turn them, write on them, sign, and save.</p>
+      <button class="main" id="choose" type="button">Choose files</button>
+      <p class="or">or drop them anywhere on this page</p>
+      <p class="fine">Your files stay on this device. No account, no watermark, no page limit.</p>
+    </div>
+  </section>
+  <ol id="pages" hidden></ol>
+</main>
+<div id="acts" role="toolbar" hidden></div>
+<input id="files" type="file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.gif,.bmp,.avif,application/pdf,image/*">
+<dialog id="menu"></dialog>
+<dialog id="desk"></dialog>
+<dialog id="pen"></dialog>
+<div id="said" role="status" aria-live="polite"></div>
+<noscript>This app needs JavaScript. It runs on your own device.</noscript>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
