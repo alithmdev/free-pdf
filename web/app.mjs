@@ -3,6 +3,7 @@ import * as C from './core.mjs'
 import { openFile, draw, tools, asJpeg, FONT } from './look.mjs'
 import { makePdf, sheetFor, Locked, LINE } from './make.mjs'
 import { zip } from './zip.mjs'
+import { give, unsaved } from './give.mjs'
 
 const $ = (id) => document.getElementById(id), files = new Map(), history = C.past([])
 let pages = [], chosen = new Set(), anchor = null, focus = null, paper = /^(en-US|en-CA|es-MX|fr-CA|en-PH)/.test(navigator.language) ? 'letter' : 'a4', small = false, dirty = false, fileNo = 0
@@ -19,12 +20,13 @@ const size = (n) => (n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.r
 // ---- pages
 function change(next, { keep = true } = {}) {
   if (next === pages) return
-  history.set(next); pages = next; dirty = true
+  history.set(next); pages = next; mark(true)
   if (!keep) chosen = new Set()
   chosen = new Set([...chosen].filter((id) => pages.some((p) => p.id === id)))
   show()
 }
-function jump(list) { pages = list; chosen = new Set([...chosen].filter((id) => pages.some((p) => p.id === id))); dirty = true; show() }
+function mark(yes) { dirty = yes; unsaved(yes && pages.length > 0) }
+function jump(list) { pages = list; chosen = new Set([...chosen].filter((id) => pages.some((p) => p.id === id))); mark(true); show() }
 
 const made = new Map(), waiting = new Map(); let busy = 0
 const FEW = 10, lookOf = (p) => [pages.length <= FEW, p.file, p.index, p.rot, paper, JSON.stringify(p.marks.map((m) => ({ ...m, src: m.src?.length })))].join('|')
@@ -162,7 +164,7 @@ $('files').onchange = (e) => { add([...e.target.files]); e.target.value = '' }
 // ---- saving
 $('tools').append(button(W.add, pick), button(W.undo, () => jump(history.undo()), { id: 'undo', className: 'wide' }), button(W.redo, () => jump(history.redo()), { id: 'redo', className: 'wide' }), el('span', { className: 'gap' }),
   el('div', { className: 'save' }, button(W.save, () => save('one'), { className: 'main', id: 'save' }), button('▾', menu, { className: 'main', 'aria-label': W.other, id: 'more' })))
-function give(blob, name) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say(W.saved(name, size(blob.size))) }
+async function hand(blob, name) { const got = await give(blob, name); say(got ? W.saved(got, size(blob.size)) : ''); return got }
 let working = false
 async function save(how) {
   if (working) return
@@ -172,13 +174,14 @@ async function save(how) {
   say(W.preparing, false, true); await new Promise((r) => setTimeout(r, 30))
   try {
     const list = how === 'only' ? pages.filter((p) => chosen.has(p.id)) : pages
-    if (how === 'one' || how === 'only') give(new Blob([await makePdf(list, files, { ...opts, title: base })], { type: 'application/pdf' }), C.saveName(names, how === 'only' ? ', chosen pages' : names.length === 1 ? ', new' : '') + '.pdf')
+    let got
+    if (how === 'one' || how === 'only') got = await hand(new Blob([await makePdf(list, files, { ...opts, title: base })], { type: 'application/pdf' }), C.saveName(names, how === 'only' ? ', chosen pages' : names.length === 1 ? ', new' : '') + '.pdf')
     else {
       const out = []
       for (const [i, p] of list.entries()) { say(W.making(i + 1, list.length), false, true); out.push(how === 'split' ? { name: `${base} ${num(i, list.length)}.pdf`, bytes: await makePdf([p], files, { ...opts, onStep: undefined }) } : { name: `${base} ${num(i, list.length)}.jpg`, bytes: await asJpeg(p, files.get(p.file), paper) }) }
-      if (out.length === 1) give(new Blob([out[0].bytes]), out[0].name); else give(zip(out), base + '.zip')
+      got = out.length === 1 ? await hand(new Blob([out[0].bytes]), out[0].name) : await hand(zip(out), base + '.zip')
     }
-    dirty = false
+    if (got) mark(false)
   } catch (e) { console.error(e); say(e instanceof Locked ? W.locked(names[0]) : W.failed, true) } finally { working = false }
 }
 function menu() {

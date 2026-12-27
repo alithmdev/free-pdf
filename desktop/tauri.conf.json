@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Free PDF",
+  "version": "0.2.0",
+  "identifier": "dev.alithm.pdf",
+  "build": {
+    "frontendDist": "web"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "dmg",
+      "deb",
+      "rpm"
+    ],
+    "publisher": "Alithm",
+    "homepage": "https://alithm.dev/pdf/",
+    "copyright": "Alithm, MIT license",
+    "category": "Productivity",
+    "shortDescription": "Put PDFs and photos together, sort, sign, save",
+    "longDescription": "Put PDFs, photos and iPhone photos into one PDF, sort the pages, write on them and sign. No account, nothing is uploaded, works without internet.",
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../THIRD-PARTY.md": "THIRD-PARTY.md"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.3",
+      "signingIdentity": "-"
+    }
+  }
+}
