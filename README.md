@@ -2,7 +2,7 @@
 
 Put PDFs, photos and iPhone photos on one table, sort the pages, write on them, sign, and save one PDF.
 
-**[Open the app](https://alithmdev.github.io/free-pdf/)**. It runs in the browser on a computer or a phone. No account, no watermark, no page limit. Your files are never uploaded: the app does all the work on your own device.
+**[Open the app](https://alithm.dev/pdf/)** in the browser, on a computer or a phone, or **[download it](https://github.com/alithmdev/free-pdf/releases/latest)** for Windows, Mac or Linux. No account, no watermark, no page limit. Your files are never uploaded: the app does all the work on your own device.
 
 ![Five pages from a PDF and two photos lying on a green cutting mat, ready to be sorted](docs/table.png)
 
@@ -20,6 +20,7 @@ Put PDFs, photos and iPhone photos on one table, sort the pages, write on them, 
 
 ## Good to know
 
+- The installers aren't signed, so Windows and Mac warn you before the first start. [The release page](https://github.com/alithmdev/free-pdf/releases/latest) says what that means and how to check a file.
 - The signature is a picture on the page. It is not a digital certificate.
 - PDFs protected with a password can't be opened yet, even when the password only stops changes. The app tells you what to do instead.
 - Filled-in form fields become part of the page, so they can't get lost. They can't be changed afterwards.
