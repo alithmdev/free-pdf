@@ -3,7 +3,7 @@ import * as C from './core.mjs'
 import { openFile, draw, tools, asJpeg, FONT } from './look.mjs'
 import { makePdf, sheetFor, Locked, LINE } from './make.mjs'
 import { zip } from './zip.mjs'
-import { give, unsaved } from './give.mjs'
+import { give, unsaved, forComputer } from './give.mjs'
 
 const $ = (id) => document.getElementById(id), files = new Map(), history = C.past([])
 let pages = [], chosen = new Set(), anchor = null, focus = null, paper = /^(en-US|en-CA|es-MX|fr-CA|en-PH)/.test(navigator.language) ? 'letter' : 'a4', small = false, dirty = false, fileNo = 0
@@ -294,3 +294,4 @@ addEventListener('beforeunload', (e) => { if (dirty && pages.length) e.preventDe
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
 if ('launchQueue' in window) launchQueue.setConsumer(async (l) => { if (l.files?.length) add(await Promise.all(l.files.map((f) => f.getFile()))) })
 show()
+document.getElementById('get').hidden = !forComputer
