@@ -21,7 +21,7 @@ Put PDFs, photos and iPhone photos on one table, sort the pages, write on them, 
 ## Good to know
 
 - The signature is a picture on the page. It is not a digital certificate.
-- PDFs that need a password can't be opened yet. The app tells you what to do instead.
+- PDFs protected with a password can't be opened yet, even when the password only stops changes. The app tells you what to do instead.
 - Filled-in form fields become part of the page, so they can't get lost. They can't be changed afterwards.
 - "Smaller file" changes photos stored as JPEG. Scans stored in other ways stay as they are.
 

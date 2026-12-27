@@ -18,6 +18,7 @@ export async function openFile(file) {
   if (kind === 'pdf') {
     let doc
     try { doc = await pdfjs.getDocument({ data: bytes.slice(), cMapUrl: at('cmaps/'), standardFontDataUrl: at('standard_fonts/'), wasmUrl: at('wasm/'), iccUrl: at('iccs/'), isEvalSupported: false, enableXfa: false }).promise } catch (e) { throw fail(e.name === 'PasswordException' ? 'locked' : 'broken') }
+    if ((await doc.getMetadata().catch(() => null))?.info?.EncryptFilterName) throw fail('locked') // opens, but doesn't let its pages be copied
     const pages = []
     for (let i = 0; i < doc.numPages; i++) { const p = await doc.getPage(i + 1), v = p.getViewport({ scale: 1 }); pages.push({ index: i, w: v.width, h: v.height, base: p.rotate }) }
     return { kind: 'pdf', name: file.name, bytes, doc, pages }
