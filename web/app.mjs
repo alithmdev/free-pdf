@@ -1,12 +1,12 @@
-import W from './words.mjs'
+import W, { LANG, LOCALE } from './lang.mjs'
 import * as C from './core.mjs'
 import { openFile, draw, tools, asJpeg, inked, FONT } from './look.mjs'
 import { makePdf, sheetFor, Locked, LINE } from './make.mjs'
 import { zip } from './zip.mjs'
-import { give, unsaved, forComputer } from './give.mjs'
+import { give, unsaved, forComputer, installed } from './give.mjs'
 
 const $ = (id) => document.getElementById(id), files = new Map(), history = C.past([])
-let pages = [], chosen = new Set(), anchor = null, focus = null, paper = /^(en-US|en-CA|es-MX|fr-CA|en-PH)/.test(navigator.language) ? 'letter' : 'a4', small = false, numbers = '', dirty = false, fileNo = 0
+let pages = [], chosen = new Set(), anchor = null, focus = null, paper = /-(US|CA|MX|PH|419|CO|VE|CL|GT|SV|HN|NI|CR|PA|DO|PR)\b/.test(navigator.language) ? 'letter' : 'a4', small = false, numbers = '', dirty = false, fileNo = 0
 function el(tag, set = {}, ...kids) {
   const n = document.createElement(tag)
   for (const [k, v] of Object.entries(set)) if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k in n && k !== 'role') n[k] = v; else if (v != null) n.setAttribute(k, v)
@@ -15,7 +15,8 @@ function el(tag, set = {}, ...kids) {
 const button = (text, onclick, set = {}) => el('button', { type: 'button', onclick, ...set }, text)
 let hush
 function say(text, bad = false, stay = false) { $('said').textContent = text; $('said').className = bad ? 'bad' : ''; clearTimeout(hush); if (!stay) hush = setTimeout(() => { $('said').textContent = '' }, bad ? 12000 : 5000) }
-const size = (n) => (n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB')
+const MB = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const size = (n) => (n > 1e6 ? MB.format(n / 1e6) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB')
 
 // ---- pages
 function change(next, { keep = true } = {}) {
@@ -51,6 +52,7 @@ async function feed() {
 function show() {
   const any = pages.length > 0, ol = $('pages'), old = new Map([...ol.children].map((li) => [li.dataset.id, li]))
   ol.classList.toggle('few', pages.length <= FEW); $('start').hidden = any; ol.hidden = !any; $('tools').hidden = !any
+  $('langs').hidden = files.size > 0 // another language is another page: only before files are added, so no work gets lost
   pages.forEach((p, i) => {
     let li = old.get(p.id); old.delete(p.id)
     if (!li) { li = el('li', { role: 'option', draggable: true }, el('div', { className: 'pic' }, el('i')), el('b')); li.dataset.id = p.id; const s = C.shown(p); li.querySelector('i').style.cssText = `aspect-ratio:${s.w}/${s.h};height:${Math.min(1, s.h / s.w) * 90}%`; seen.observe(li) }
@@ -87,6 +89,7 @@ function drop() {
   focus = next[Math.min(at, next.length - 1)]?.id ?? null
   change(next, { keep: false }); if (focus) card(focus)?.focus()
 }
+new ResizeObserver(() => document.body.style.setProperty('--acts', $('acts').offsetHeight + 'px')).observe($('acts'))
 const card = (id) => $('pages').querySelector(`[data-id="${id}"]`)
 
 $('pages').setAttribute('role', 'listbox'); $('pages').setAttribute('aria-multiselectable', 'true')
@@ -197,13 +200,13 @@ let working = false
 async function save(how) {
   if (working) return
   working = true; $('menu').close()
-  const names = [...new Set(pages.map((p) => p.file))].map((id) => files.get(id).name), base = C.saveName(names), num = (i, all) => String(i + 1).padStart(String(all).length, '0')
+  const names = [...new Set(pages.map((p) => p.file))].map((id) => files.get(id).name), base = C.saveName(names, '', W.file), num = (i, all) => String(i + 1).padStart(String(all).length, '0')
   const opts = { paper, small, tools, onStep: (n, all) => say(W.making(n, all), false, true) }, numbered = (list) => ({ ...opts, number: (i) => numberAt(i, list.length) })
   say(W.preparing, false, true); await new Promise((r) => setTimeout(r, 30))
   try {
     const list = how === 'only' ? pages.filter((p) => chosen.has(p.id)) : pages
     let got
-    if (how === 'one' || how === 'only') got = await hand(new Blob([await makePdf(list, files, { ...numbered(list), title: base })], { type: 'application/pdf' }), C.saveName(names, how === 'only' ? ', chosen pages' : names.length === 1 ? ', new' : '') + '.pdf')
+    if (how === 'one' || how === 'only') got = await hand(new Blob([await makePdf(list, files, { ...numbered(list), title: base })], { type: 'application/pdf' }), C.saveName(names, how === 'only' ? W.file.chosen : names.length === 1 ? W.file.fresh : '', W.file) + '.pdf')
     else {
       const out = []
       for (const [i, p] of list.entries()) { say(W.making(i + 1, list.length), false, true); out.push(how === 'split' ? { name: `${base} ${num(i, list.length)}.pdf`, bytes: await makePdf([p], files, { ...opts, onStep: undefined, number: () => numberAt(i, list.length) }) } : { name: `${base} ${num(i, list.length)}.jpg`, bytes: await asJpeg(p, files.get(p.file), paper, numberAt(i, list.length)) }) }
@@ -294,7 +297,7 @@ async function write(p) {
     if (!tool) { on = null; for (const x of big.querySelectorAll('.mark')) x.classList.remove('on'); return tops() }
     e.preventDefault()
     const r = big.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, base = { rot: p.rot, color: ink }
-    if (tool === 'text' || tool === 'date') on = { ...base, type: 'text', x, y: y - letters * 0.6, size: letters, text: tool === 'date' ? new Date().toLocaleDateString() : '' }
+    if (tool === 'text' || tool === 'date') on = { ...base, type: 'text', x, y: y - letters * 0.6, size: letters, text: tool === 'date' ? (LANG === 'en' ? new Date().toLocaleDateString() : new Date().toLocaleDateString(LOCALE, { dateStyle: 'medium' })) : '' }
     if (tool === 'check') on = { ...base, type: 'check', x: x - 8, y: y - 8, w: 16, h: 16 }
     if (tool === 'sign') { const nw = Math.min(150, C.shown(p).w * 0.4), h = (nw * mine.h) / mine.w; on = { ...base, type: 'picture', src: inked(mine.art, ink), x: x - nw / 2, y: y - h / 2, w: nw, h } }
     marks = [...marks, on]; if (tool !== 'check') tool = null
@@ -328,7 +331,14 @@ function pen(done) {
 }
 
 addEventListener('beforeunload', (e) => { if (dirty && pages.length) e.preventDefault() })
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(new URL('./sw.js', import.meta.url)).catch(() => {})
 if ('launchQueue' in window) launchQueue.setConsumer(async (l) => { if (l.files?.length) add(await Promise.all(l.files.map((f) => f.getFile()))) })
+// The installed app has no address bar: it opens in the language chosen last, the first time in the computer's, if we have it.
+if (installed) {
+  const others = [...$('langs').querySelectorAll('a')]
+  for (const a of others) a.addEventListener('click', () => localStorage.setItem('lang', a.lang))
+  const want = localStorage.getItem('lang') ?? navigator.language.split('-')[0], to = others.find((a) => a.lang === want)
+  if (to) location.replace(to.href)
+}
 show()
 if (document.getElementById('get')) document.getElementById('get').hidden = !forComputer // the installed app has no such link

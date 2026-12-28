@@ -11,7 +11,12 @@ addEventListener('load', async () => {
   const picture = (name, w, h, seed) => new Promise((ok) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = seed; x.fillRect(0, 0, w, h); x.fillStyle = '#d8632b'; x.beginPath(); x.arc(w / 2, h / 2, h / 3.4, 0, 7); x.fill(); x.fillStyle = '#2b1a10'; x.beginPath(); x.arc(w / 2 - h / 9, h / 2 - h / 12, h / 30, 0, 7); x.arc(w / 2 + h / 9, h / 2 - h / 12, h / 30, 0, 7); x.fill(); x.font = `${h / 16}px serif`; x.fillText(name, 20, h - 24); c.toBlob((b) => ok(new File([b], name, { type: b.type })), /png$/.test(name) ? 'image/png' : 'image/jpeg', 0.9) })
   const hand = (sel, files) => { const t = new DataTransfer(); for (const f of files) t.items.add(f); const i = $(sel); i.files = t.files; i.dispatchEvent(new Event('change', { bubbles: true })) }
   try {
+    // first over to Spanish and back, the way a person does it
+    const spanish = document.documentElement.lang === 'es', seen = sessionStorage.getItem('spanish')
+    if (spanish) { await until(() => $('#tools').children.length, 'the app in Spanish'); sessionStorage.setItem('spanish', JSON.stringify({ title: $('h1').textContent, button: $('#tools button').textContent, errors: report.errors })); $('#langs a').click(); return }
     await until(() => $('#tools').children.length, 'the app')
+    if (!seen) { $('#langs a').click(); setTimeout(() => { report.failed = 'the Spanish page did not open'; put(report) }, 20000); return }
+    report.spanish = JSON.parse(seen); report.errors.push(...report.spanish.errors)
     hand('#files', [await picture('one.jpg', 900, 1200, '#dfe8d4'), await picture('two.png', 1200, 800, '#cfd9ea')]); await until(() => all('#pages li canvas').length === 2, 'two pages')
     $('#save').click(); await until(() => /is ready/.test(said()), 'the PDF'); report.said = [said()]
     $('#more').click(); await wait(200); press('Each page as its own PDF'); await until(() => /zip is ready/.test(said()), 'the zip'); report.said.push(said())

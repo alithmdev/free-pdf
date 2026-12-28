@@ -18,5 +18,6 @@ export default {
   write: { title: (n) => `Page ${n}`, text: 'Text', sign: 'Signature', date: 'Date', check: 'Check mark', done: 'Done', before: 'Page before', after: 'Page after', bigger: 'Bigger', smaller: 'Smaller', remove: 'Remove', hint: 'Choose what to add, then tap the page.', place: 'Now tap where it goes.', color: 'Color', black: 'Black ink', blue: 'Blue ink', red: 'Red ink', textLabel: 'Text on the page', move: 'Move. Arrow keys work too.' },
   sign: { title: 'Your signature', hint: 'Sign here with a finger, a pen or the mouse.', type: 'Or type your name', use: 'Use it', clear: 'Clear', cancel: 'Cancel' },
   numberOf: (n, all) => `${n} of ${all}`,
+  file: { pages: 'pages', more: (n) => ` and ${n} more`, chosen: ', chosen pages', fresh: ', new' },
   leave: 'Pages', offline: 'Works without internet now',
 }

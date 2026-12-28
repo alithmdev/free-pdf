@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- In Spanish too, at alithm.dev/pdf/es/, with a link between the two languages on the start page. The installed app starts in the language you chose last, or else in the language of your computer.
+
 ## 0.4.0 (2026-12-28)
 
 - Page numbers, if you want them: "1" or "1 of 5" at the bottom of every page. Choose it in the menu next to Save PDF. The pages on the table show them. A PDF that has numbers already gets a second one.

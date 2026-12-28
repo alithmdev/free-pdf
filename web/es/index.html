@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Unir PDF gratis: junta PDF y fotos, ordena, firma y guarda</title>
+<meta name="description" content="Une PDF y fotos en un solo PDF, ordena y gira las páginas, escribe, firma y guarda. También fotos de iPhone (HEIC). Sin cuenta, y tus archivos se quedan en tu dispositivo.">
+<meta name="theme-color" content="#0d5247">
+<link rel="canonical" href="https://alithm.dev/pdf/es/">
+<link rel="alternate" hreflang="en" href="https://alithm.dev/pdf/">
+<link rel="alternate" hreflang="es" href="https://alithm.dev/pdf/es/">
+<link rel="alternate" hreflang="x-default" href="https://alithm.dev/pdf/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Alithm">
+<meta property="og:title" content="Unir PDF gratis: junta PDF y fotos, ordena, firma y guarda">
+<meta property="og:description" content="Une PDF y fotos en un solo PDF, ordena y gira las páginas, escribe, firma y guarda. También fotos de iPhone (HEIC). Sin cuenta, y tus archivos se quedan en tu dispositivo.">
+<meta property="og:url" content="https://alithm.dev/pdf/es/">
+<meta property="og:locale" content="es_419">
+<meta property="og:image" content="https://alithm.dev/pdf/link.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header id="bar">
+  <a class="name" href="./" id="home">Free PDF</a>
+  <nav id="langs" aria-label="Idioma"><a href="../" hreflang="en" lang="en">English</a></nav>
+  <div class="tools" id="tools" hidden></div>
+</header>
+<main id="table">
+  <section id="start">
+    <div class="sheet">
+      <h1>Pon tus papeles sobre la mesa</h1>
+      <p>Tus PDF y fotos, también las del iPhone, se vuelven un solo PDF. Ordena las páginas, gíralas, escribe, firma y guarda.</p>
+      <button class="main" id="choose" type="button">Elegir archivos</button>
+      <p class="or">o suéltalos en cualquier parte de esta página</p>
+      <p class="fine">Tus archivos se quedan en este dispositivo. Sin cuenta, sin marca de agua, sin límite de páginas. <a id="get" href="https://alithm.dev/apps/#pdf" hidden>Descárgalo para tu computadora</a></p>
+    </div>
+  </section>
+  <ol id="pages" hidden></ol>
+</main>
+<div id="acts" role="toolbar" hidden></div>
+<input id="files" type="file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.gif,.bmp,.avif,application/pdf,image/*">
+<dialog id="menu"></dialog>
+<dialog id="desk"></dialog>
+<dialog id="pen"></dialog>
+<dialog id="lock"></dialog>
+<div id="said" role="status" aria-live="polite"></div>
+<noscript>Esta app necesita JavaScript. Funciona en tu propio dispositivo.</noscript>
+<script type="module" src="../app.mjs"></script>
+</body>
+</html>

@@ -137,5 +137,81 @@ try {
   const inside = `[...document.querySelectorAll('#desk .strip button')].every(x=>{const r=x.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})&&document.documentElement.scrollWidth<=innerWidth`
   ok('phone: the inks and buttons fit at 375 px', await v.js(inside)); await press(v, 'Done'); await v.size(320, 640); await press(v, 'Write or sign'); await v.until(`document.querySelector('.big')?.dataset.ready`); await sleep(150); ok('and at 320 px', await v.js(inside)); await v.shot(S + '/ink-320.jpg')
   await press(v, 'Done'); await v.size(375, 740); await press(v, 'Choose none'); await ready(v); await v.shot(S + '/numbers-phone.jpg')
+  // Spanish, at /es/. Its own pages, at the end.
+  const es = at + 'es/', started = `!!document.getElementById('tools')?.children.length`
+  const EN = (await import('../web/words.mjs')).default, ES = (await import('../web/words.es.mjs')).default
+  const texts = (o) => Object.values(o).flatMap((v) => (typeof v === 'object' ? texts(v) : [typeof v === 'function' ? v(0, { marks: 1, files: 1 }, 0) : v]))
+  const html = (file) => { const h = fs.readFileSync(new URL('../web/' + file, import.meta.url), 'utf8'); return [h.replace(/<[^>]+>/g, ' '), ...[...h.matchAll(/(?:content|aria-label)="([^"]+)"/g)].map((m) => m[1])] }
+  const tokens = (t) => t.toLowerCase().match(/\p{L}{2,}/gu) ?? [], spanishWords = new Set(tokens([...texts(ES), ...html('es/index.html')].join(' ')))
+  const onlyEnglish = new Set(tokens([...texts(EN), ...html('index.html')].join(' ')).filter((x) => !spanishWords.has(x)))
+  // what a person can see or hear, without the link to the other language
+  const visible = `(()=>{const out=[document.title];for(const e of document.querySelectorAll('body *')){if(e.closest('#langs,noscript,script')||!e.checkVisibility())continue;for(const n of e.childNodes)if(n.nodeType===3)out.push(n.textContent);for(const a of ['aria-label','title','placeholder','alt'])out.push(e.getAttribute(a));if(e.tagName==='SELECT')out.push(...[...e.options].map(o=>o.text))}return out.filter(Boolean).join(' | ')})()`
+  const cutOff = `(()=>{const bad=[],seen=e=>!!e&&e.checkVisibility()&&e.getBoundingClientRect().width>0
+    if(document.documentElement.scrollWidth>innerWidth)bad.push('the page is wider than the screen')
+    for(const e of document.querySelectorAll('#bar,#acts,.strip,dialog[open],#said'))if(seen(e)&&e.scrollWidth>e.clientWidth+1)bad.push((e.id||e.className)+' scrolls sideways')
+    for(const e of document.querySelectorAll('button,a,select,input:not([type=file]),h1,h2,p,label,small,span')){if(!seen(e))continue;const r=e.getBoundingClientRect();if(r.left<-1||r.right>innerWidth+1||(e.clientWidth&&e.scrollWidth>e.clientWidth+1))bad.push(e.textContent.slice(0,30)||e.id||e.tagName);if(e.placeholder){const x=document.createElement('canvas').getContext('2d');x.font=getComputedStyle(e).font;if(x.measureText(e.placeholder).width>e.clientWidth-20)bad.push('the hint in '+e.id)}}
+    for(const e of document.querySelectorAll('dialog[open] .strip button'))if(seen(e)&&e.getBoundingClientRect().bottom>innerHeight+1)bad.push('below the screen: '+(e.textContent||e.title))
+    const a=document.getElementById('acts'),m=document.getElementById('said')
+    if(seen(a)&&!document.querySelector('dialog[open]')){const top=a.getBoundingClientRect().top;if(seen(m)&&m.textContent&&m.getBoundingClientRect().bottom>top)bad.push('the message covers the buttons');if(innerHeight-top>parseFloat(getComputedStyle(document.getElementById('pages')).paddingBottom))bad.push('the buttons cover the last pages')}
+    return bad.join(', ')})()`
+  const spanish = async (p, wide) => {
+    const phone = wide < 700, shot = (name, width) => p.shot(`${S}/es-${name}-${width}.jpg`)
+    const fine = async (where, width) => {
+      await sleep(200)
+      let t = await p.js(visible); for (const name of ['lease with password.pdf', 'phone photo.jpg']) t = t.split(name).join(' ')
+      const left = [...new Set(tokens(t).filter((x) => onlyEnglish.has(x)))], cut = await p.js(cutOff)
+      ok(`es ${width}: ${where}: all Spanish, nothing cut off`, !left.length && !cut, left.join() + ' / ' + cut)
+    }
+    // every state on the phone is looked at at 320 px too
+    const look = async (where, name, narrowShot) => { await fine(where, wide); if (name) await shot(name, wide); if (phone) { await p.size(320, 640); await fine(where, 320); if (narrowShot) await shot(name, 320); await p.size(375, 740); await sleep(100) } }
+    await catchFiles(p); await p.open(es); await p.until(started)
+    await look('start', 'start', true)
+    ok(`es ${wide}: the link to English is there, 44 px high`, await p.js(`(()=>{const a=document.querySelector('#langs a');return a.checkVisibility()&&a.textContent==='English'&&a.lang==='en'&&a.getBoundingClientRect().height>=44})()`))
+    await put(p, lease, side, held); await p.until(drawn(5), 20000)
+    ok(`es ${wide}: the link is gone once files are added`, await p.js(`!document.querySelector('#langs a').checkVisibility()`))
+    await look('the table with its message')
+    await p.js(`document.querySelectorAll('#pages li')[0].click();document.querySelectorAll('#pages li')[1].click()`); await ready(p); await look('pages chosen', 'table', true)
+    if (!phone) { await p.size(900, 700); await fine('pages chosen, in a narrower window', 900); await p.size(wide, 850); await sleep(100) }
+    await p.js(`document.getElementById('more').click()`); await look('the save menu', 'menu'); await press(p, 'Cerrar')
+    await press(p, 'Escribir o firmar'); await p.until(`document.querySelector('.big')?.dataset.ready`); await look('writing')
+    const big = await rect(p, '.big'), tapAt = (x, y) => mouse(p, big[0] + big[2] * x, big[1] + big[3] * y), away = () => mouse(p, big[0] + 4, big[1] + 4)
+    const typing = () => p.until(`document.activeElement.tagName==='TEXTAREA'`)
+    await press(p, 'Firma'); await p.until(`document.querySelector('#pen[open] canvas')`); await sign(p); await look('the signature', 'signature'); await press(p, 'Usar')
+    await tapAt(0.6, 0.7); await p.until(`document.querySelector('.mark.on img')?.naturalWidth`); await away()
+    await press(p, 'Texto'); await tapAt(0.2, 0.55); await typing(); await p.send('Input.insertText', { text: 'Mira Cloudfern' }); await away()
+    await press(p, 'Fecha'); await tapAt(0.2, 0.7); await typing()
+    const date = await p.js(`document.activeElement.value`); ok(`es ${wide}: the date is written the Spanish way`, date === (await p.js(`new Date().toLocaleDateString('es-US',{dateStyle:'medium'})`)), date)
+    await away(); await press(p, 'Marca'); await tapAt(0.15, 0.4); await press(p, 'Marca'); await look('writing, things on the page', 'writing'); await press(p, 'Listo')
+    await ready(p); await put(p, closed); await p.until(asked, 15000); await look('the password', 'password')
+    await typeIn(p, 'not it'); await p.until(`document.getElementById('wrong').textContent`); await look('a wrong password'); await press(p, 'Omitir este archivo'); await p.until(gone); await look('a file skipped')
+    await p.js(`document.getElementById('save').click()`); const one = await given(p, '.pdf'); await p.until(`/está listo/.test(document.getElementById('said').textContent)`); await look('saved')
+    await p.js(`window.given=[];document.getElementById('more').click()`); await press(p, 'Solo las 2 páginas elegidas'); const some = await given(p, '.pdf')
+    ok(`es ${wide}: saved files have Spanish names`, one.name === 'Lease y 2 más.pdf' && some.name === 'Lease y 2 más, páginas elegidas.pdf', one.name + ' | ' + some.name)
+  }
+  await spanish(await b.page(1280, 850, { awake: true }), 1280)
+  await spanish(await b.page(375, 740, { touch: true, scale: 2, awake: true }), 375)
+  // by link to the other language and back. The website never goes there by itself.
+  const on = (p, where, lang) => p.until(`location.pathname===${JSON.stringify(where)}&&document.documentElement.lang===${JSON.stringify(lang)}&&` + started)
+  const follow = (p) => p.js(`document.querySelector('#langs a').click()`), heading = (p) => p.js(`document.querySelector('h1').textContent`), address = (p) => p.js('location.pathname')
+  const computer = async (p, acceptLanguage) => p.send('Emulation.setUserAgentOverride', { userAgent: await p.js('navigator.userAgent'), acceptLanguage })
+  const w = await b.page(1280, 850, { awake: true }); await w.open(es); await on(w, '/es/', 'es')
+  await follow(w); await on(w, '/', 'en'); ok('link: Spanish to English', (await heading(w)) === 'Put your papers on the table')
+  await follow(w); await on(w, '/es/', 'es'); ok('link: English to Spanish', (await heading(w)) === 'Pon tus papeles sobre la mesa')
+  await computer(w, 'es-MX'); await w.open(at); await on(w, '/', 'en'); await sleep(500)
+  const stayed = await w.js(`navigator.language+' '+location.pathname+' '+localStorage.length`); ok('website: a Spanish computer stays on the address it asked for', stayed === 'es-MX / 0', stayed)
+  // the installed app, played by a stand-in for what Tauri gives the page
+  const app = await b.page(1280, 850, { awake: true }); await app.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__TAURI_INTERNALS__={invoke:async()=>null}' }); await computer(app, 'es-MX')
+  await app.open(at); await on(app, '/es/', 'es'); ok('app: the first time in the language of the computer', true)
+  await follow(app); await on(app, '/', 'en'); await app.open(at); await sleep(500); ok('app: English was chosen last, so English', (await address(app)) === '/')
+  await computer(app, 'en-US'); await follow(app); await on(app, '/es/', 'es'); await app.open(at); await on(app, '/es/', 'es'); ok('app: Spanish was chosen last, so Spanish', true)
+  await app.js('localStorage.clear()'); await app.open(at); await sleep(500); ok('app: an English computer starts in English', (await address(app)) === '/')
+  // without internet: the server is stopped. The app keeps the files by itself only over https, so the check asks for it here.
+  const o = await b.page(1280, 850, { awake: true }); await catchFiles(o); await o.open(es); await on(o, '/es/', 'es')
+  await o.js(`navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready).then(()=>1)`); await o.until(`!!navigator.serviceWorker.controller`, 20000)
+  server.close(); server.closeAllConnections()
+  ok('offline: the server is gone', await fetch(at).then(() => false, () => true))
+  await o.open(at); await on(o, '/', 'en'); ok('offline: the English page opens', (await heading(o)) === 'Put your papers on the table')
+  await o.open(es); await on(o, '/es/', 'es'); ok('offline: the Spanish page opens, in Spanish', (await o.js(`document.getElementById('save').textContent`)) === 'Guardar PDF')
+  await put(o, lease, path.join(F, 'example.heic')); await o.until(drawn(4), 25000); await o.js(`document.getElementById('save').click()`); const saved = (await given(o, '.pdf')).name; ok('offline: opens and saves at /es/', saved === 'Lease y 1 más.pdf', saved)
   ok('no errors in the browser', !b.errors.length, b.errors.join(' | '))
 } catch (e) { ok('ran to the end', false, e.message + ' ' + b.errors.join(' | ')) } finally { b.close(); server.close(); server.closeAllConnections() }

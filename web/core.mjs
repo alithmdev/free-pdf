@@ -1,4 +1,5 @@
 // The pages on the table and what can be done to them. Pure functions: a list goes in, a new list comes out.
+import en from './words.mjs'
 let last = 0
 export const newId = () => 'p' + ++last
 export const page = (file, index, w, h, base = 0) => ({ id: newId(), file, index, w, h, base, rot: 0, marks: [] }) // w and h: as the page looks before the reader turns it, in points
@@ -61,9 +62,9 @@ export const INKS = { black: '#111111', blue: '#1746b8', red: '#c1121f' }
 export const numberText = (style, i, all, of) => (style === 'of' ? of(i + 1, all) : style ? String(i + 1) : '')
 
 /** A file name people can find again: from the first file, without its ending. */
-export function saveName(names, extra = '') {
-  const one = (names[0] || 'pages').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'pages'
-  return one + (names.length > 1 ? ' and ' + (names.length - 1) + ' more' : '') + extra
+export function saveName(names, extra = '', w = en.file) {
+  const one = (names[0] || w.pages).replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || w.pages
+  return one + (names.length > 1 ? w.more(names.length - 1) : '') + extra
 }
 
 /** The size a picture is kept at. It counts all dots, so a long screenshot keeps its width and stays readable. */
