@@ -30,7 +30,7 @@ export function step(pages, ids, by) {
 /** "1-3, 5, 8-" for a file of `count` pages. Gives the indexes, or null when it can't be read. */
 export function readRange(text, count) {
   const out = []
-  for (const part of String(text).split(/[,;\s]+(?![-–])/).map((s) => s.trim()).filter(Boolean)) {
+  for (const part of String(text).replace(/\s*([-–])\s*/g, '$1').split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean)) {
     const m = /^(\d*)\s*([-–])?\s*(\d*)$/.exec(part)
     if (!m || (!m[1] && !m[3])) return null
     const from = m[1] ? +m[1] : 1, to = m[2] ? (m[3] ? +m[3] : count) : from

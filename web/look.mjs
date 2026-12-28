@@ -62,10 +62,11 @@ async function openPhoto(kind, bytes, file) {
   const type = kind === 'jpeg' || kind === 'heic' || (bytes.length > 3e6 && !seeThrough(c)) ? 'jpeg' : 'png' // screenshots stay sharp
   return done(type, await toBytes(c, 'image/' + type, 0.92), c.width, c.height, 0, kind === 'heic' || kind === 'jpeg')
 }
+/** Every dot counts: a see-through spot would turn black in a JPEG. In strips, so a large picture doesn't fill the memory. */
 function seeThrough(c) {
-  const d = canvas(64, 64), x = d.getContext('2d', { willReadFrequently: true })
-  x.drawImage(c, 0, 0, 64, 64)
-  return x.getImageData(0, 0, 64, 64).data.some((v, i) => i % 4 === 3 && v < 250)
+  const x = c.getContext('2d')
+  for (let y = 0; y < c.height; y += 64) { const d = x.getImageData(0, y, c.width, Math.min(64, c.height - y)).data; for (let i = 3; i < d.length; i += 4) if (d[i] !== 255) return true }
+  return false
 }
 
 let helper, asked = 0
@@ -123,7 +124,7 @@ const picture = (src) => { if (!loaded.has(src)) { const i = new Image(); i.src 
 export async function paint(x, m, p, k) {
   const pic = m.type === 'picture' ? await picture(m.src) : null, was = shown(p, m.rot), by = (p.rot - m.rot + 360) % 360
   x.save(); x.translate(x.canvas.width / 2, x.canvas.height / 2); x.rotate((by * Math.PI) / 180); x.scale(k, k); x.translate(-was.w / 2, -was.h / 2)
-  if (m.type === 'text') { x.font = m.size + 'px ' + FONT; x.fillStyle = m.color; m.text.split('\n').forEach((l, i) => x.fillText(l, m.x, m.y + m.size * (BASE + i * LINE))) }
+  if (m.type === 'text') { x.font = m.size + 'px ' + FONT; x.fontKerning = 'none'; x.fillStyle = m.color; m.text.split('\n').forEach((l, i) => x.fillText(l, m.x, m.y + m.size * (BASE + i * LINE))) }
   if (pic) x.drawImage(pic, m.x, m.y, m.w, m.h)
   if (m.type === 'check') { x.strokeStyle = m.color; x.lineWidth = m.w * 0.13; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(m.x + 0.1 * m.w, m.y + 0.55 * m.h); x.lineTo(m.x + 0.38 * m.w, m.y + 0.85 * m.h); x.lineTo(m.x + 0.9 * m.w, m.y + 0.15 * m.h); x.stroke() }
   x.restore()

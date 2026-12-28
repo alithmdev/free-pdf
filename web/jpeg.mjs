@@ -2,31 +2,36 @@
 // (place, date, phone model). The picture data itself stays as it is, so nothing gets blurrier.
 export function readJpeg(b) {
   if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null
-  const keep = [b.subarray(0, 2)]
-  let i = 2, w = 0, h = 0, parts = 0, turned = 1, hidden = false
-  while (i + 4 <= b.length) {
+  const keep = [b.subarray(0, 2)], END = new Uint8Array([0xff, 0xd9])
+  let i = 2, w = 0, h = 0, parts = 0, turned = 1, hidden = false, seen = false
+  const done = () => {
+    const out = new Uint8Array(keep.reduce((n, k) => n + k.length, 2))
+    let at = 0
+    for (const k of [...keep, END]) { out.set(k, at); at += k.length }
+    return w && h ? { w, h, parts, turned, hidden, bytes: out } : null
+  }
+  while (i + 2 <= b.length) {
     if (b[i] !== 0xff) return null
     if (b[i + 1] === 0xff) { i++; continue }
+    if (b[i + 1] === 0xd9 && seen) { if (i + 2 < b.length) hidden = true; return done() } // phones hide more pictures, or a film, behind the end: those go too
+    if (i + 4 > b.length) return null
     const type = b[i + 1], size = (b[i + 2] << 8) | b[i + 3], end = i + 2 + size
     if (size < 2 || end > b.length) return null
     const name = String.fromCharCode(...b.subarray(i + 4, i + 16))
     if (type >= 0xc0 && type <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(type)) { h = (b[i + 5] << 8) | b[i + 6]; w = (b[i + 7] << 8) | b[i + 8]; parts = b[i + 9] }
     if (type === 0xe1 && name.startsWith('Exif')) turned = orientation(b.subarray(i + 10, end)) || turned
     const color = (type === 0xe2 && name.startsWith('ICC_PROFILE')) || (type === 0xee && name.startsWith('Adobe'))
-    const note = (type >= 0xe1 && type <= 0xef && !color) || type === 0xfe
+    const note = (type >= 0xe1 && type <= 0xef && !color) || type === 0xfe || (type === 0xe0 && name.startsWith('JFXX'))
     if (note) hidden = true
+    else if (type === 0xe0 && name.startsWith('JFIF') && size > 16) { const head = b.slice(i, i + 18); head.set([0, 16], 2); head.fill(0, 16); keep.push(head); hidden = true } // a small picture of the photo as it was before
     else keep.push(b.subarray(i, end))
     i = end
-    if (type === 0xda) { // the picture starts. Phones hide more pictures, or a film, behind its end: those go too.
-      let e = i // within one picture FF D9 only means its end, also when it comes in several passes
-      while (e + 1 < b.length && !(b[e] === 0xff && b[e + 1] === 0xd9)) e++
-      const stop = Math.min(e + 2, b.length)
-      if (stop < b.length) hidden = true
-      keep.push(b.subarray(i, stop))
-      const out = new Uint8Array(keep.reduce((n, k) => n + k.length, 0))
-      let at = 0
-      for (const k of keep) { out.set(k, at); at += k.length }
-      return w && h ? { w, h, parts, turned, hidden, bytes: out } : null
+    if (type === 0xda) { // the picture, or one of its passes, up to the next real sign. Notes can stand between two passes.
+      let e = i
+      while (e + 1 < b.length && !(b[e] === 0xff && b[e + 1] && b[e + 1] !== 0xff && (b[e + 1] < 0xd0 || b[e + 1] > 0xd7))) e++
+      seen = true
+      if (e + 1 >= b.length) { keep.push(b.subarray(i)); return done() } // it breaks off
+      keep.push(b.subarray(i, e)); i = e
     }
   }
   return null

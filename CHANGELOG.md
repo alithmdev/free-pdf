@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1 (2026-12-28)
+
+- A page you take out is now really gone. Its contents could stay in the saved file when a link on another page pointed to it, or when the pages shared one list of pictures or one form, which is common. No reader showed them, but somebody who takes the file apart could find them. **If you shared a file made with an older version after taking private pages out, make it again with this one.**
+- "2 - 5" with spaces means pages 2 to 5. It used to give every page from 2 to the end.
+- A layer the author switched off stays off. It used to show up in the saved PDF.
+- Writing on a copy of a page no longer writes on the first one too.
+- Forms: answers are kept when the file leaves drawing them to the reader, in every alphabet, and one empty or broken field no longer spoils the rest. Hidden fields stay hidden.
+- Links inside a PDF lead to the right page after sorting. Links to a page you took out go away.
+- Photos: a small picture some cameras hide inside a photo is taken out as well, and so are notes between two passes of the picture. See-through spots in large pictures no longer turn black.
+- Marks and page numbers stand right on very large pages and on pages with unusual boxes. "Make it smaller" leaves photos alone that share their colors with a mask.
+- Files with many thousands of links or notes open and save faster.
+
 ## 0.5.0 (2026-12-28)
 
 - In Spanish too, at alithm.dev/pdf/es/, with a link between the two languages on the start page. The installed app starts in the language you chose last, or else in the language of your computer.

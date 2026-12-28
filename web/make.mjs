@@ -1,6 +1,8 @@
 // Writes the PDF. Pages from PDFs are copied whole, so their text stays text. Works in a browser and in Node.
 import { PDFDocument, PDFName, PDFRawStream, PDFNumber, StandardFonts, degrees, rgb, LineCapStyle } from './vendor/pdf-lib.min.mjs'
 import { INKS } from './core.mjs'
+import { openForCopy, copyPages, sweep } from './copy.mjs'
+export { openForCopy, Locked } from './copy.mjs'
 
 export const LINE = 1.2, BASE = 0.9465 // Arial and Helvetica: where the letters stand inside their line
 export const PAPER = { letter: [612, 792], a4: [595.28, 841.89] }
@@ -16,17 +18,11 @@ export function sheetFor(w, h, paper) {
 /** The page number on a page that is w by h as people see it: its letter size and how far its line is above the bottom. */
 export function numberSpot(w, h) { const side = Math.min(w, h), size = Math.max(side * 0.018, Math.min(6, side * 0.06)); return { size, up: size * 2 } }
 
-export class Locked extends Error {}
-
-/** Open the PDF for copying. Filled-in form fields become part of the page, so they can't get lost. */
-export async function openForCopy(bytes) {
-  const load = () => PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false })
-  let doc
-  try { doc = await load() } catch (e) { if (/encrypted/i.test(e.message)) throw new Locked('locked'); throw e }
-  if (doc.catalog.has(PDFName.of('AcroForm'))) {
-    try { const form = doc.getForm(); if (form.getFields().length) form.flatten({ updateFieldAppearances: false }) } catch { doc = await load() }
-  }
-  return doc
+/** The part of a page that a reader shows: the crop box inside the paper. Boxes can be written backwards, and a crop that misses the paper doesn't count. */
+function visible(page) {
+  const tidy = (b) => ({ x: Math.min(b.x, b.x + b.width), y: Math.min(b.y, b.y + b.height), r: Math.max(b.x, b.x + b.width), t: Math.max(b.y, b.y + b.height) }), m = tidy(page.getMediaBox()), c = tidy(page.getCropBox())
+  const x = Math.max(c.x, m.x), y = Math.max(c.y, m.y), r = Math.min(c.r, m.r), t = Math.min(c.t, m.t)
+  return r > x && t > y ? { x, y, width: r - x, height: t - y } : { x: m.x, y: m.y, width: m.r - m.x, height: m.t - m.y }
 }
 
 // From a point on the page as people see it (from the top left) to the page's own numbers.
@@ -53,8 +49,8 @@ export async function makePdf(pages, files, { paper = 'letter', small = false, t
   let font
   for (const p of pages) if (files.get(p.file).kind === 'pdf') wanted.set(p.file, [...(wanted.get(p.file) || []), p])
   for (const [id, list] of wanted) {
-    const from = await openForCopy(files.get(id).bytes)
-    const got = await out.copyPages(from, list.map((p) => p.index))
+    const from = await openForCopy(files.get(id).bytes, tools)
+    const got = await copyPages(out, from, list.map((p) => p.index))
     list.forEach((p, i) => copies.set(p, got[i]))
   }
   let n = 0
@@ -73,42 +69,41 @@ export async function makePdf(pages, files, { paper = 'letter', small = false, t
     }
     const label = number(n - 1)
     if (!p.marks.length && !label) continue
-    const crop = to.getCropBox(), media = to.getMediaBox() // what a reader shows is the crop box inside the paper
-    const x = Math.max(crop.x, media.x), y = Math.max(crop.y, media.y)
-    const box = { x, y, width: Math.min(crop.x + crop.width, media.x + media.width) - x, height: Math.min(crop.y + crop.height, media.y + media.height) - y }
+    const box = visible(to), u = to.node.lookup(PDFName.of('UserUnit'))?.asNumber?.() || 1 // a very large page can count in bigger steps than points
     if (label) { // before the marks, so what the person wrote stays on top
       font ??= await out.embedFont(StandardFonts.Helvetica)
-      const r = (p.base + p.rot) % 360, w = r % 180 ? box.height : box.width, h = r % 180 ? box.width : box.height
+      const r = (p.base + p.rot) % 360, w = (r % 180 ? box.height : box.width) * u, h = (r % 180 ? box.width : box.height) * u
       const { size, up } = numberSpot(w, h), wide = font.widthOfTextAtSize(label, size), x = (w - wide) / 2, y = h - up, rotate = degrees(r)
       // a little white behind it, so it can be read on a dark scan or photo
-      to.drawRectangle({ ...own(box, r, x - size * 0.3, y + size * 0.3), width: wide + size * 0.6, height: size * 1.3, rotate, color: rgb(1, 1, 1) })
-      to.drawText(label, { ...own(box, r, x, y), size, font, rotate, color: color(INKS.black) })
+      to.drawRectangle({ ...own(box, r, (x - size * 0.3) / u, (y + size * 0.3) / u), width: (wide + size * 0.6) / u, height: (size * 1.3) / u, rotate, color: rgb(1, 1, 1) })
+      to.drawText(label, { ...own(box, r, x / u, y / u), size: size / u, font, rotate, color: color(INKS.black) })
     }
     for (const m of p.marks) {
-      const r = (p.base + m.rot) % 360, rotate = degrees(r), at = (mx, my) => own(box, r, mx, my)
+      const r = (p.base + m.rot) % 360, rotate = degrees(r), at = (mx, my) => own(box, r, mx / u, my / u)
       if (m.type === 'text' && m.text.trim()) {
         font ??= await out.embedFont(StandardFonts.Helvetica)
         const lines = m.text.split('\n')
         let fits = true
         try { for (const l of lines) font.encodeText(l) } catch { fits = false }
-        if (fits) lines.forEach((l, i) => { if (l) to.drawText(l, { ...at(m.x, m.y + m.size * (BASE + i * LINE)), size: m.size, font, rotate, color: color(m.color) }) })
+        if (fits) lines.forEach((l, i) => { if (l) to.drawText(l, { ...at(m.x, m.y + m.size * (BASE + i * LINE)), size: m.size / u, font, rotate, color: color(m.color) }) })
         else {
           const pic = await tools.textPicture(m), img = await out.embedPng(pic.bytes)
-          to.drawImage(img, { ...at(m.x, m.y + pic.h), width: pic.w, height: pic.h, rotate })
+          to.drawImage(img, { ...at(m.x, m.y + pic.h), width: pic.w / u, height: pic.h / u, rotate })
         }
       }
       if (m.type === 'picture') {
         if (!pictures.has(m.src)) pictures.set(m.src, await out.embedPng(m.src))
-        to.drawImage(pictures.get(m.src), { ...at(m.x, m.y + m.h), width: m.w, height: m.h, rotate })
+        to.drawImage(pictures.get(m.src), { ...at(m.x, m.y + m.h), width: m.w / u, height: m.h / u, rotate })
       }
       if (m.type === 'check') {
-        const l = (a, b, c, d) => to.drawLine({ start: at(m.x + a * m.w, m.y + b * m.h), end: at(m.x + c * m.w, m.y + d * m.h), thickness: m.w * 0.13, color: color(m.color), lineCap: LineCapStyle.Round })
+        const l = (a, b, c, d) => to.drawLine({ start: at(m.x + a * m.w, m.y + b * m.h), end: at(m.x + c * m.w, m.y + d * m.h), thickness: (m.w * 0.13) / u, color: color(m.color), lineCap: LineCapStyle.Round })
         l(0.1, 0.55, 0.38, 0.85); l(0.38, 0.85, 0.9, 0.15)
       }
     }
   }
   if (small && tools.smaller) await shrink(out, tools.smaller)
-  return out.save({ useObjectStreams: true })
+  await sweep(out)
+  return out.save({ useObjectStreams: true, objectsPerTick: 1500 })
 }
 
 /** Big photos inside the PDF are made smaller. Text and drawings are left alone. */
@@ -118,6 +113,7 @@ async function shrink(doc, smaller) {
     if (!(o instanceof PDFRawStream)) continue
     const get = (k) => o.dict.lookup(PDFName.of(k)), name = (v) => v?.asString?.() ?? v?.toString?.()
     if (name(get('Subtype')) !== '/Image' || name(get('Filter')) !== '/DCTDecode' || get('Decode') || o.dict.has(PDFName.of('ImageMask'))) continue
+    if (o.dict.has(PDFName.of('Mask')) || (get('SMask')?.dict ?? get('SMask'))?.has?.(PDFName.of('Matte'))) continue // its colors and its mask belong together
     const cs = get('ColorSpace'), rgbLike = name(cs) === '/DeviceRGB' || (cs?.size?.() === 2 && name(cs.lookup(0)) === '/ICCBased' && String(cs.lookup(1)?.dict?.get(PDFName.of('N'))) === '3')
     if (!rgbLike || o.contents.length < 40000) continue
     const got = await smaller(o.contents)

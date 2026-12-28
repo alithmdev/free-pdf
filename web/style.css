@@ -91,7 +91,7 @@ dialog button{background:#e8efec;color:var(--ink)}dialog button:hover{background
 .layer{position:absolute;left:50%;top:50%}
 .mark{position:absolute;cursor:move;touch-action:none;outline:1px dashed #0d524780;outline-offset:3px}
 .mark.on{outline:2px solid #0d5247}
-.mark textarea{display:block;margin:0;padding:0;border:0;outline:0;background:none;resize:none;overflow:hidden;white-space:pre;line-height:1.2;font-family:Arial,"Liberation Sans",Helvetica,sans-serif}
+.mark textarea{font-kerning:none;display:block;margin:0;padding:0;border:0;outline:0;background:none;resize:none;overflow:hidden;white-space:pre;line-height:1.2;font-family:Arial,"Liberation Sans",Helvetica,sans-serif}
 .mark canvas,.mark img{display:block;width:100%;height:100%;pointer-events:none}
 .mark .grip{position:absolute;background:#0d5247;border:2px solid #fff;width:22px;height:22px;min-height:0;padding:0;border-radius:50%;cursor:nwse-resize;right:-24px;bottom:-24px;touch-action:none}
 .mark .hold{position:absolute;left:-36px;top:calc(50% - 14px);width:28px;height:28px;border-radius:50%;background:#0d5247;border:2px solid #fff;touch-action:none}
