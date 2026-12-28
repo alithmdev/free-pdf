@@ -28,7 +28,7 @@ Also in Spanish: [alithm.dev/pdf/es/](https://alithm.dev/pdf/es/).
 - When the owner of a PDF doesn't allow changes or printing, the app doesn't add it. If the app asks for a password, the owner's password lets you in.
 - PDFs locked in other ways, such as with a certificate, can't be opened. The app tells you what to do instead.
 - Filled-in form fields become part of the page, so they can't get lost. They can't be changed afterwards.
-- Bookmarks and files attached inside a PDF aren't copied. The app says so when a PDF has them.
+- Files attached inside a PDF aren't copied. The app says so when a PDF has them.
 - "Smaller file" changes photos stored as JPEG. Scans stored in other ways stay as they are.
 
 Something wrong or missing? [Tell us](https://github.com/alithmdev/free-pdf/issues). Please don't attach private papers.

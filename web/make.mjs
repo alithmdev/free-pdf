@@ -2,6 +2,7 @@
 import { PDFDocument, PDFName, PDFRawStream, PDFNumber, StandardFonts, degrees, rgb, LineCapStyle } from './vendor/pdf-lib.min.mjs'
 import { INKS } from './core.mjs'
 import { openForCopy, copyPages, sweep } from './copy.mjs'
+import { bookmarks, keepMarks, writeMarks, pageNumbers, writeNumbers } from './outline.mjs'
 export { openForCopy, Locked } from './copy.mjs'
 
 export const LINE = 1.2, BASE = 0.9465 // Arial and Helvetica: where the letters stand inside their line
@@ -35,6 +36,9 @@ function own(box, r, x, y) {
 }
 const color = (hex) => rgb(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255))
 
+/** Bookmarks are nice to have: a broken list must not cost anybody the file. */
+const maybe = (f) => { try { return f() } catch { return null } }
+
 /**
  * pages: from core.mjs. files: Map of id to { kind: 'pdf' | 'photo', bytes, type, w, h }.
  * tools.textPicture(mark) gives a PNG for letters the built-in font doesn't have.
@@ -45,13 +49,17 @@ export async function makePdf(pages, files, { paper = 'letter', small = false, t
   const out = await PDFDocument.create({ updateMetadata: false })
   const now = new Date()
   out.setCreationDate(now); out.setModificationDate(now); out.setProducer('Free PDF, alithm.dev'); if (title) out.setTitle(title)
-  const wanted = new Map(), copies = new Map(), photos = new Map(), pictures = new Map()
+  const wanted = new Map(), copies = new Map(), photos = new Map(), pictures = new Map(), marks = []
   let font
   for (const p of pages) if (files.get(p.file).kind === 'pdf') wanted.set(p.file, [...(wanted.get(p.file) || []), p])
   for (const [id, list] of wanted) {
     const from = await openForCopy(files.get(id).bytes, tools)
-    const got = await copyPages(out, from, list.map((p) => p.index))
+    const indexes = list.map((p) => p.index), tree = maybe(() => bookmarks(from)) ?? [], numbers = maybe(() => pageNumbers(from)), whole = new Set(indexes).size === from.getPageCount()
+    const got = await copyPages(out, from, indexes)
     list.forEach((p, i) => copies.set(p, got[i]))
+    for (const m of keepMarks(tree, (n) => got[indexes.indexOf(n)]?.ref, whole)) marks.push(m)
+    // Only when it is still the same document: a gap in the numbers would tell that a page was taken out.
+    if (numbers && whole && list.length === pages.length && !pages.some((p, i) => number(i)) && indexes.every((n, i) => n === i)) writeNumbers(out, numbers)
   }
   let n = 0
   for (const p of pages) {
@@ -101,6 +109,7 @@ export async function makePdf(pages, files, { paper = 'letter', small = false, t
       }
     }
   }
+  writeMarks(out, marks)
   if (small && tools.smaller) await shrink(out, tools.smaller)
   await sweep(out)
   return out.save({ useObjectStreams: true, objectsPerTick: 1500 })

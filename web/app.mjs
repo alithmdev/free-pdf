@@ -180,7 +180,7 @@ async function add(list) {
     say(W.reading(f.name), false, true)
     try {
       const got = await openFile(f, ask), id = 'f' + ++fileNo
-      files.set(id, got); if (got.hadPassword) notes.push(W.hadPassword(f.name)); if (got.limits) notes.push(W.limits(f.name)); if (got.kind === 'photo' && got.hidden) hidden++; if (got.extras?.marks || got.extras?.files) notes.push(W.extras(f.name, got.extras))
+      files.set(id, got); if (got.hadPassword) notes.push(W.hadPassword(f.name)); if (got.limits) notes.push(W.limits(f.name)); if (got.kind === 'photo' && got.hidden) hidden++; if (got.extras?.files) notes.push(W.extras(f.name))
       for (const p of got.pages) { const s = got.kind === 'pdf' ? p : sheetFor(...(p.base % 180 ? [got.h, got.w] : [got.w, got.h]), paper); fresh.push(C.page(id, p.index, s.w, s.h, p.base)) }
     } catch (e) { if (e.why === 'skipped') notes.push(W.skipped(f.name)); else { console.warn(f.name, e); wrong.push(W[e.why ?? 'broken'](f.name)) } }
   }

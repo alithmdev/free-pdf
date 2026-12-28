@@ -17,7 +17,7 @@ test('every language has the words of the English one', async () => {
     const w = l === 'en' ? en : (await import(`../web/words.${l}.mjs`)).default
     assert.deepEqual(kinds(w), kinds(en), l)
     for (const [k, f] of flat(w).filter(([, v]) => typeof v === 'function')) for (const n of [0, 1, 5]) {
-      const got = f(n, k === 'extras' ? { marks: true, files: true } : n, n)
+      const got = f(n, n, n)
       assert.ok(typeof got === 'string' && got && !got.includes('undefined'), `${l} ${k}(${n}): ${got}`)
     }
   }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2 (2026-12-28)
+
+- Bookmarks come along. They lead to the right page after sorting, and files put together keep theirs one after the other. The bookmark of a page you take out goes with the page.
+- A PDF with its own page numbers, like iv or A-12, keeps them as long as its pages stay as they are.
+
 ## 0.5.1 (2026-12-28)
 
 - A page you take out is now really gone. Its contents could stay in the saved file when a link on another page pointed to it, or when the pages shared one list of pictures or one form, which is common. No reader showed them, but somebody who takes the file apart could find them. **If you shared a file made with an older version after taking private pages out, make it again with this one.**

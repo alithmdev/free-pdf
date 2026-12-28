@@ -89,7 +89,7 @@ function picture(doc, field, w, tools) {
 }
 
 /** Where a link by name leads: the names of the file, as a Map. */
-function names(doc) {
+export function names(doc) {
   const found = new Map(), seen = new Set(), text = (k) => (k instanceof PDFName ? k.asString().slice(1) : k?.decodeText?.()), old = doc.catalog.lookup(N('Dests'))
   if (old instanceof PDFDict) for (const [k, v] of old.entries()) found.set(text(k), doc.context.lookup(v))
   const walk = (node) => {

@@ -1,6 +1,6 @@
 [package]
 name = "free-pdf"
-version = "0.5.1"
+version = "0.5.2"
 description = "Put PDFs, photos and iPhone photos into one PDF, sort the pages, write on them and sign."
 authors = ["Alithm"]
 license = "MIT"

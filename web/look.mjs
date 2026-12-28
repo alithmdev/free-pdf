@@ -41,7 +41,7 @@ export async function openFile(file, ask) {
     }
     const pages = []
     for (let i = 0; i < doc.numPages; i++) { const p = await doc.getPage(i + 1), v = p.getViewport({ scale: 1 }); pages.push({ index: i, w: v.width, h: v.height, base: p.rotate }) }
-    const extras = { marks: !!(await doc.getOutline().catch(() => null))?.length, files: any(await doc.getAttachments().catch(() => null)) }
+    const extras = { files: any(await doc.getAttachments().catch(() => null)) }
     return { kind: 'pdf', name: file.name, bytes, doc, pages, extras, hadPassword: asked, limits }
   }
   if (!kind) throw fail('unknown')
