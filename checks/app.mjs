@@ -91,5 +91,51 @@ try {
   ok('phone: the dialog fits and its buttons are big enough', await s.js(fits)); await s.shot(S + '/password-phone.jpg')
   await typeIn(s, 'not it'); await s.until(`document.getElementById('wrong').textContent`); ok('phone: still fits after a wrong password', await s.js(fits)); await s.shot(S + '/password-wrong-phone.jpg')
   await press(s, 'Skip this file'); await s.until(gone); ok('phone: Skip this file', (await count(s)) === 0)
+  // page numbers and ink, on a computer. Every saved PDF is read back and drawn again by the app's own reader.
+  const ready = (p) => p.until(`[...document.querySelectorAll('#pages li')].every(l=>l.dataset.look===l.dataset.want&&l.querySelector('canvas'))`, 20000)
+  const numbers = async (p, value) => { await p.js(`document.getElementById('more').click()`); await p.js(`(()=>{const s=document.getElementById('numbers');s.value=${JSON.stringify(value)};s.dispatchEvent(new Event('change'))})()`) }
+  const rect = (p, sel) => p.js(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`)
+  const ink = (p, name) => p.js(`document.querySelector('#desk .ink[aria-label="${name} ink"]').click()`)
+  const sign = async (p) => { await p.until(`document.querySelector('#pen[open] canvas')`); const r = await rect(p, '#pen canvas'); for (const [a, c, d, e] of [[0.1, 0.7, 0.3, 0.2], [0.3, 0.2, 0.45, 0.8], [0.45, 0.8, 0.65, 0.3], [0.65, 0.3, 0.9, 0.6]]) await mouse(p, r[0] + r[2] * a, r[1] + r[3] * c, r[0] + r[2] * d, r[1] + r[3] * e) }
+  const redrawn = (p, bytes) => p.js(`(async()=>{const L=await import('./look.mjs'),f=await L.openFile(new File([Uint8Array.from(atob('${Buffer.from(bytes).toString('base64')}'),c=>c.charCodeAt(0))],'o.pdf'));const out=[];for(const pg of f.pages){const c=await L.draw({...pg,rot:0,marks:[]},f,1800),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,n=[[17,17,17],[23,70,184],[193,18,31]].map(([r,g,b])=>{let n=0;for(let i=0;i<d.length;i+=4)if(Math.abs(d[i]-r)+Math.abs(d[i+1]-g)+Math.abs(d[i+2]-b)<30)n++;return n});out.push({n,jpg:c.toDataURL('image/jpeg',0.9).split(',')[1]})}return out})()`)
+  const swatches = `[...document.querySelectorAll('#desk .ink')].map(b=>{const r=b.getBoundingClientRect();return [b.getAttribute('aria-label'),b.getAttribute('aria-pressed'),Math.round(Math.min(r.width,r.height)),r.right<=innerWidth&&r.left>=0,getComputedStyle(b,'::after').content]})`
+  const t = await b.page(1360, 850, { awake: true }); await catchFiles(t); await t.open(at); await t.until(`document.getElementById('tools').children.length`)
+  await put(t, lease, side, held); await t.until(drawn(5), 20000)
+  const bare = await t.js(`document.querySelector('#pages li canvas').toDataURL()`)
+  await numbers(t, 'of'); await t.shot(S + '/numbers-menu.jpg'); await press(t, 'Close'); await ready(t)
+  ok('numbers: the pages on the table show them', bare !== await t.js(`document.querySelector('#pages li canvas').toDataURL()`))
+  await t.js(`document.querySelectorAll('#pages li')[0].click()`); await press(t, 'Write or sign'); await t.until(`document.querySelector('.big')?.dataset.ready`)
+  const big = await rect(t, '.big'), three = await t.js(swatches)
+  ok('ink: three swatches of 44 px with names, black chosen, more than color', three.map((x) => x[0]).join() === 'Black ink,Blue ink,Red ink' && three.map((x) => x[1]).join() === 'true,false,false' && three.every((x) => x[2] >= 44 && x[3]) && /✓/.test(three[0][4]) && !/✓/.test(three[1][4]), JSON.stringify(three))
+  await press(t, 'Signature'); await sign(t); await press(t, 'Use it'); await mouse(t, big[0] + big[2] * 0.62, big[1] + big[3] * 0.5); await t.until(`document.querySelector('.mark.on img')?.naturalWidth`)
+  const inkOf = () => t.js(`(()=>{const i=document.querySelector('.mark img'),c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data;for(let k=0;k<d.length;k+=4)if(d[k+3]===255)return [d[k],d[k+1],d[k+2]].join()})()`)
+  ok('ink: a signature drawn in black is black', (await inkOf()) === '17,17,17', await inkOf())
+  await ink(t, 'Red'); await t.until(`document.querySelector('.mark.on img')?.naturalWidth`); ok('ink: the signature on the page turns red afterwards', (await inkOf()) === '193,18,31', await inkOf())
+  await mouse(t, big[0] + 4, big[1] + 4); await ink(t, 'Black'); await press(t, 'Text'); await mouse(t, big[0] + big[2] * 0.2, big[1] + big[3] * 0.5); await t.until(`document.activeElement.tagName==='TEXTAREA'`); await t.send('Input.insertText', { text: 'Mira Cloudfern' })
+  await ink(t, 'Blue'); ok('ink: text turns blue afterwards', (await t.js(`document.querySelector('.mark textarea').style.color`)) === 'rgb(23, 70, 184)')
+  await mouse(t, big[0] + 4, big[1] + 4); await ink(t, 'Black'); await press(t, 'Check mark'); await mouse(t, big[0] + big[2] * 0.2, big[1] + big[3] * 0.38); await press(t, 'Check mark'); await mouse(t, big[0] + 4, big[1] + 4); await ink(t, 'Red'); await sleep(150); await t.shot(S + '/ink-computer.jpg')
+  await press(t, 'Done'); await ready(t); await t.shot(S + '/numbers-computer.jpg')
+  await press(t, 'Save PDF'); const signed = await given(t, '.pdf'); fs.writeFileSync(path.join(S, 'numbered.pdf'), signed.bytes)
+  ok('numbers: in the saved order', (await textOf(signed.bytes)).every((x, i) => x.includes(`${i + 1} of 5`)), await textOf(signed.bytes))
+  const [first] = await redrawn(t, signed.bytes); fs.writeFileSync(path.join(S, 'saved-signed.jpg'), Buffer.from(first.jpg, 'base64'))
+  ok('ink: the saved PDF has the red signature and the blue text', first.n[1] > 40 && first.n[2] > 200, first.n)
+  // one saved page of each turn
+  const turned = await PDFDocument.create(), tf = await turned.embedFont(StandardFonts.Helvetica)
+  for (const a of [0, 90, 180, 270]) { const pg = turned.addPage([612, 792]); pg.setRotation(degrees(a)); pg.drawText('Turned ' + a, { x: 200, y: 400, size: 40, font: tf, rotate: degrees(a) }); if (a === 270) pg.setCropBox(40, 60, 500, 650) }
+  fs.writeFileSync(path.join(F, 'turns.pdf'), await turned.save())
+  const u = await b.page(1360, 850, { awake: true }); await catchFiles(u); await u.open(at); await u.until(`document.getElementById('tools').children.length`); await put(u, path.join(F, 'turns.pdf')); await u.until(drawn(4), 20000)
+  await numbers(u, 'of'); await press(u, 'One PDF with all pages'); const four = await given(u, '.pdf')
+  for (const [i, x] of (await redrawn(u, four.bytes)).entries()) fs.writeFileSync(path.join(S, `saved-turned-${i * 90}.jpg`), Buffer.from(x.jpg, 'base64'))
+  await u.js(`window.given=[];document.getElementById('more').click()`); await press(u, 'Each page as its own PDF'); const alone = await given(u, '.zip')
+  ok('numbers: single PDFs keep their place in the count', [1, 2, 3, 4].every((i) => Buffer.from(alone.bytes).includes(`turns ${i}.pdf`)))
+  // the same on a phone, with a typed signature
+  const v = await b.page(375, 740, { touch: true, scale: 2, awake: true }); await v.open(at); await put(v, lease, held); await v.until(drawn(4), 20000)
+  await v.js(`document.getElementById('more').click()`); ok('phone: the save menu fits', await v.js(`(()=>{const d=document.getElementById('menu');return d.scrollWidth<=d.clientWidth})()`)); await v.js(`document.getElementById('menu').close()`)
+  await numbers(v, 'one'); await press(v, 'Close'); await ready(v); await v.js(`document.querySelectorAll('#pages li')[0].click()`); await press(v, 'Write or sign'); await v.until(`document.querySelector('.big')?.dataset.ready`)
+  await ink(v, 'Red'); await press(v, 'Signature'); await v.until(`document.querySelector('#pen[open] input')`); await v.js(`document.querySelector('#pen input').focus()`); await v.send('Input.insertText', { text: 'Mira Cloudfern' }); await press(v, 'Use it')
+  const small = await rect(v, '.big'); await mouse(v, small[0] + small[2] * 0.6, small[1] + small[3] * 0.75); await v.until(`document.querySelector('.mark.on img')?.naturalWidth`); await sleep(150); await v.shot(S + '/ink-phone.jpg')
+  const inside = `[...document.querySelectorAll('#desk .strip button')].every(x=>{const r=x.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})&&document.documentElement.scrollWidth<=innerWidth`
+  ok('phone: the inks and buttons fit at 375 px', await v.js(inside)); await press(v, 'Done'); await v.size(320, 640); await press(v, 'Write or sign'); await v.until(`document.querySelector('.big')?.dataset.ready`); await sleep(150); ok('and at 320 px', await v.js(inside)); await v.shot(S + '/ink-320.jpg')
+  await press(v, 'Done'); await v.size(375, 740); await press(v, 'Choose none'); await ready(v); await v.shot(S + '/numbers-phone.jpg')
   ok('no errors in the browser', !b.errors.length, b.errors.join(' | '))
 } catch (e) { ok('ran to the end', false, e.message + ' ' + b.errors.join(' | ')) } finally { b.close(); server.close(); server.closeAllConnections() }

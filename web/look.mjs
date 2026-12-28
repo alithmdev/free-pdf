@@ -1,7 +1,7 @@
 // Shows pages. PDFs are drawn by pdf.js, photos by the browser itself. Every picture is made only when it is needed.
 import * as pdfjs from './vendor/pdfjs/pdf.min.mjs'
-import { LINE, BASE, sheetFor } from './make.mjs'
-import { shown, keptSize } from './core.mjs'
+import { LINE, BASE, sheetFor, numberSpot } from './make.mjs'
+import { shown, keptSize, INKS } from './core.mjs'
 import { readJpeg, kindOf } from './jpeg.mjs'
 import { unlock, mayChange } from './unlock.mjs'
 
@@ -86,7 +86,7 @@ async function heic(file, bytes) {
 const bitmap = (f) => createImageBitmap(new Blob([f.bytes], { type: 'image/' + f.type }), { imageOrientation: 'none' })
 
 /** The page as it will be printed, `width` dots wide, with everything written on it. */
-export async function draw(p, f, width, { paper = 'letter', marks = p.marks } = {}) {
+export async function draw(p, f, width, { paper = 'letter', marks = p.marks, number = '' } = {}) {
   const size = shown(p), k = width / size.w, c = canvas(width, size.h * k), x = c.getContext('2d')
   x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height)
   if (f.kind === 'pdf') {
@@ -98,8 +98,23 @@ export async function draw(p, f, width, { paper = 'letter', marks = p.marks } = 
     x.save(); x.translate(c.width / 2, c.height / 2); x.rotate((r * Math.PI) / 180); x.imageSmoothingQuality = 'high'
     x.drawImage(b, (-flat.iw * k) / 2, (-flat.ih * k) / 2, flat.iw * k, flat.ih * k); x.restore(); b.close()
   }
+  if (number) paintNumber(x, number, size, k)
   for (const m of marks) await paint(x, m, p, k)
   return c
+}
+/** The page number, where make.mjs puts it in the PDF. */
+function paintNumber(x, text, page, k) {
+  const spot = numberSpot(page.w, page.h), size = spot.size * k
+  x.save(); x.font = size + 'px ' + FONT
+  const wide = x.measureText(text).width, left = (page.w * k - wide) / 2, line = (page.h - spot.up) * k
+  x.fillStyle = '#fff'; x.fillRect(left - size * 0.3, line - size, wide + size * 0.6, size * 1.3)
+  x.fillStyle = INKS.black; x.fillText(text, left, line); x.restore()
+}
+/** A drawn or typed signature is ink on nothing, so it can be given another color. */
+export function inked(from, color) {
+  const c = canvas(from.naturalWidth || from.width, from.naturalHeight || from.height), x = c.getContext('2d')
+  x.drawImage(from, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height)
+  return c.toDataURL('image/png')
 }
 const loaded = new Map()
 const picture = (src) => { if (!loaded.has(src)) { const i = new Image(); i.src = src; loaded.set(src, i.decode().then(() => i)) } return loaded.get(src) }
@@ -130,4 +145,4 @@ export const tools = {
     return { bytes: await toBytes(c, 'image/jpeg', 0.72), w: c.width, h: c.height }
   },
 }
-export const asJpeg = async (p, f, paper) => toBytes(await draw(p, f, Math.min(4000, shown(p).w * (200 / 72)), { paper }), 'image/jpeg', 0.9)
+export const asJpeg = async (p, f, paper, number) => toBytes(await draw(p, f, Math.min(4000, shown(p).w * (200 / 72)), { paper, number }), 'image/jpeg', 0.9)

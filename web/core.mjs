@@ -55,6 +55,11 @@ export function past(first, most = 200) {
   }
 }
 
+/** The ink to write and sign with. */
+export const INKS = { black: '#111111', blue: '#1746b8', red: '#c1121f' }
+/** What stands at the bottom of page `i` (from 0) of `all`. style: '' none, 'one' "1", 'of' "1 of 5", with `of` giving the words. */
+export const numberText = (style, i, all, of) => (style === 'of' ? of(i + 1, all) : style ? String(i + 1) : '')
+
 /** A file name people can find again: from the first file, without its ending. */
 export function saveName(names, extra = '') {
   const one = (names[0] || 'pages').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'pages'

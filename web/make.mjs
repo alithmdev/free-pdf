@@ -1,5 +1,6 @@
 // Writes the PDF. Pages from PDFs are copied whole, so their text stays text. Works in a browser and in Node.
 import { PDFDocument, PDFName, PDFRawStream, PDFNumber, StandardFonts, degrees, rgb, LineCapStyle } from './vendor/pdf-lib.min.mjs'
+import { INKS } from './core.mjs'
 
 export const LINE = 1.2, BASE = 0.9465 // Arial and Helvetica: where the letters stand inside their line
 export const PAPER = { letter: [612, 792], a4: [595.28, 841.89] }
@@ -11,6 +12,9 @@ export function sheetFor(w, h, paper) {
   const [a, b] = PAPER[paper], [pw, ph] = w > h ? [b, a] : [a, b], k = Math.min(pw / w, ph / h)
   return { w: pw, h: ph, x: (pw - w * k) / 2, y: (ph - h * k) / 2, iw: w * k, ih: h * k }
 }
+
+/** The page number on a page that is w by h as people see it: its letter size and how far its line is above the bottom. */
+export function numberSpot(w, h) { const side = Math.min(w, h), size = Math.max(side * 0.018, Math.min(6, side * 0.06)); return { size, up: size * 2 } }
 
 export class Locked extends Error {}
 
@@ -39,8 +43,9 @@ const color = (hex) => rgb(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2),
  * pages: from core.mjs. files: Map of id to { kind: 'pdf' | 'photo', bytes, type, w, h }.
  * tools.textPicture(mark) gives a PNG for letters the built-in font doesn't have.
  * tools.smaller(bytes) gives a smaller JPEG, or null when it can't.
+ * number(i) is what stands at the bottom of pages[i], or '' for nothing.
  */
-export async function makePdf(pages, files, { paper = 'letter', small = false, title = '', tools = {}, onStep = () => {} } = {}) {
+export async function makePdf(pages, files, { paper = 'letter', small = false, title = '', tools = {}, number = () => '', onStep = () => {} } = {}) {
   const out = await PDFDocument.create({ updateMetadata: false })
   const now = new Date()
   out.setCreationDate(now); out.setModificationDate(now); out.setProducer('Free PDF, alithm.dev'); if (title) out.setTitle(title)
@@ -66,10 +71,19 @@ export async function makePdf(pages, files, { paper = 'letter', small = false, t
       to.drawImage(photos.get(p.file), { x: (flat.w - flat.iw) / 2, y: (flat.h - flat.ih) / 2, width: flat.iw, height: flat.ih })
       to.setRotation(degrees((p.base + p.rot) % 360))
     }
-    if (!p.marks.length) continue
+    const label = number(n - 1)
+    if (!p.marks.length && !label) continue
     const crop = to.getCropBox(), media = to.getMediaBox() // what a reader shows is the crop box inside the paper
     const x = Math.max(crop.x, media.x), y = Math.max(crop.y, media.y)
     const box = { x, y, width: Math.min(crop.x + crop.width, media.x + media.width) - x, height: Math.min(crop.y + crop.height, media.y + media.height) - y }
+    if (label) { // before the marks, so what the person wrote stays on top
+      font ??= await out.embedFont(StandardFonts.Helvetica)
+      const r = (p.base + p.rot) % 360, w = r % 180 ? box.height : box.width, h = r % 180 ? box.width : box.height
+      const { size, up } = numberSpot(w, h), wide = font.widthOfTextAtSize(label, size), x = (w - wide) / 2, y = h - up, rotate = degrees(r)
+      // a little white behind it, so it can be read on a dark scan or photo
+      to.drawRectangle({ ...own(box, r, x - size * 0.3, y + size * 0.3), width: wide + size * 0.6, height: size * 1.3, rotate, color: rgb(1, 1, 1) })
+      to.drawText(label, { ...own(box, r, x, y), size, font, rotate, color: color(INKS.black) })
+    }
     for (const m of p.marks) {
       const r = (p.base + m.rot) % 360, rotate = degrees(r), at = (mx, my) => own(box, r, mx, my)
       if (m.type === 'text' && m.text.trim()) {
