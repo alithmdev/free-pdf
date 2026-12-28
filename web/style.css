@@ -16,9 +16,15 @@ button.main:hover{background:#ffdf72}
 :focus-visible{outline:3px solid var(--pick);outline-offset:2px}
 #bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:16px;min-height:64px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:var(--mat2)}
 .name{color:inherit;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.01em;white-space:nowrap}
-#langs{margin-left:auto}
-#langs a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:6px;color:inherit;font-size:15px}
-#langs a:hover{background:#ffffff1f}
+#langs{margin-left:auto;font-size:15px}
+#langs details{position:relative}
+#langs summary,#langs a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;color:inherit;text-decoration:none;cursor:pointer}
+#langs summary{list-style:none;gap:8px}
+#langs summary::-webkit-details-marker{display:none}
+#langs summary::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#langs details[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+#langs summary:hover,#langs a:hover{background:#ffffff1f}
+#langs details>div{position:absolute;right:0;top:calc(100% + 4px);min-width:150px;padding:6px;border-radius:8px;background:var(--mat2);box-shadow:0 0 0 1px #ffffff33,0 10px 28px #0007}
 .tools{display:flex;gap:8px;flex:1;align-items:center}
 .tools .gap{flex:1}
 .save{display:flex;gap:2px}

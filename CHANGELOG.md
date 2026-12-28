@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- In Portuguese (Brazil) and German too, at alithm.dev/pdf/pt/ and alithm.dev/pdf/de/. A small list on the start page takes you from one language to another.
+
 ## 0.5.3 (2026-12-28)
 
 - iPhone photos keep their colors. Strong greens, blues and reds came out a little dull in browsers that can't open these photos themselves.

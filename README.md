@@ -6,7 +6,7 @@ Put PDFs, photos and iPhone photos on one table, sort the pages, write on them, 
 
 ![Five pages from a PDF and two photos lying on a green cutting mat, ready to be sorted](docs/table.png)
 
-Also in Spanish: [alithm.dev/pdf/es/](https://alithm.dev/pdf/es/).
+Also in [Spanish](https://alithm.dev/pdf/es/), [Portuguese](https://alithm.dev/pdf/pt/) and [German](https://alithm.dev/pdf/de/).
 
 ## What it does
 

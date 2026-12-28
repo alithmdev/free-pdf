@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Juntar PDF grátis: una PDFs e fotos, organize, assine e salve</title>
+<meta name="description" content="Junte PDFs e fotos em um só PDF, organize e gire as páginas, escreva, assine e salve. Fotos do iPhone (HEIC) também. Sem conta, e seus arquivos ficam no seu aparelho.">
+<meta name="theme-color" content="#0d5247">
+<link rel="canonical" href="https://alithm.dev/pdf/pt/">
+<link rel="alternate" hreflang="en" href="https://alithm.dev/pdf/">
+<link rel="alternate" hreflang="es" href="https://alithm.dev/pdf/es/">
+<link rel="alternate" hreflang="pt" href="https://alithm.dev/pdf/pt/">
+<link rel="alternate" hreflang="de" href="https://alithm.dev/pdf/de/">
+<link rel="alternate" hreflang="x-default" href="https://alithm.dev/pdf/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Alithm">
+<meta property="og:title" content="Juntar PDF grátis: una PDFs e fotos, organize, assine e salve">
+<meta property="og:description" content="Junte PDFs e fotos em um só PDF, organize e gire as páginas, escreva, assine e salve. Fotos do iPhone (HEIC) também. Sem conta, e seus arquivos ficam no seu aparelho.">
+<meta property="og:url" content="https://alithm.dev/pdf/pt/">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:image" content="https://alithm.dev/pdf/link.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header id="bar">
+  <a class="name" href="./" id="home">Free PDF</a>
+  <nav id="langs" aria-label="Idioma"><details><summary>Português</summary><div><a href="../" hreflang="en" lang="en">English</a><a href="../es/" hreflang="es" lang="es">Español</a><a href="../de/" hreflang="de" lang="de">Deutsch</a></div></details></nav>
+  <div class="tools" id="tools" hidden></div>
+</header>
+<main id="table">
+  <section id="start">
+    <div class="sheet">
+      <h1>Ponha seus papéis na mesa</h1>
+      <p>PDFs e fotos, inclusive as do iPhone, viram um só PDF. Organize as páginas, gire, escreva, assine e salve.</p>
+      <button class="main" id="choose" type="button">Escolher arquivos</button>
+      <p class="or">ou solte os arquivos em qualquer lugar desta página</p>
+      <p class="fine">Seus arquivos ficam neste aparelho. Sem conta, sem marca d’água, sem limite de páginas. <a id="get" href="https://alithm.dev/apps/#pdf" hidden>Baixe para o seu computador</a></p>
+    </div>
+  </section>
+  <ol id="pages" hidden></ol>
+</main>
+<div id="acts" role="toolbar" hidden></div>
+<input id="files" type="file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.gif,.bmp,.avif,application/pdf,image/*">
+<dialog id="menu"></dialog>
+<dialog id="desk"></dialog>
+<dialog id="pen"></dialog>
+<dialog id="lock"></dialog>
+<div id="said" role="status" aria-live="polite"></div>
+<noscript>Este app precisa de JavaScript. Ele funciona no seu próprio aparelho.</noscript>
+<script type="module" src="../app.mjs"></script>
+</body>
+</html>
