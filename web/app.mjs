@@ -295,4 +295,4 @@ addEventListener('beforeunload', (e) => { if (dirty && pages.length) e.preventDe
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})
 if ('launchQueue' in window) launchQueue.setConsumer(async (l) => { if (l.files?.length) add(await Promise.all(l.files.map((f) => f.getFile()))) })
 show()
-document.getElementById('get').hidden = !forComputer
+if (document.getElementById('get')) document.getElementById('get').hidden = !forComputer // the installed app has no such link

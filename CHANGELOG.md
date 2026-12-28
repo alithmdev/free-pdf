@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.1 (2026-12-28)
+## 0.2.2 (2026-12-28)
 
 - A long screenshot keeps its width, so it stays readable. Before, the longest side was cut to 5,000 pixels.
 - Says when a PDF has bookmarks or attached files, because they aren't copied.
