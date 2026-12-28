@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-29)
 
 - In Portuguese (Brazil) and German too, at alithm.dev/pdf/pt/ and alithm.dev/pdf/de/. A small list on the start page takes you from one language to another.
 
