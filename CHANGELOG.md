@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Opens PDFs that have a password: it asks for it, and the pages can be sorted, signed and saved like any other. The saved PDF has no password.
+- PDFs that open without a password but carry limits from their owner are now added without a question, unless the owner doesn't allow changes or printing.
+
 ## 0.2.2 (2026-12-28)
 
 - A long screenshot keeps its width, so it stays readable. Before, the longest side was cut to 5,000 pixels.

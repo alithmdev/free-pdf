@@ -3,6 +3,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'
 import { serve } from '../serve.mjs'
 import { PDFDocument, StandardFonts, degrees } from '../web/vendor/pdf-lib.min.mjs'
+import { lockedPdf, textOf } from './encrypt.mjs'
 const { edge, sleep, catchFiles, given } = await import(pathToFileURL(process.env.EDGE)), F = process.env.FIXTURES, S = process.env.SHOTS
 const ok = (name, yes, more = '') => { console.log((yes ? 'ok   ' : 'FAIL ') + name + (yes ? '' : ' ' + more)); if (!yes) process.exitCode = 1 }
 const doc = async (n, word, turn = 0) => { const d = await PDFDocument.create(), f = await d.embedFont(StandardFonts.Helvetica); for (let i = 0; i < n; i++) { const p = d.addPage([612, 792]); p.drawText(`${word} ${i + 1}`, { x: 60, y: 700, size: 40, font: f }); for (let l = 0; l < 14; l++) p.drawText('A made-up line of text so the page looks like a page, number ' + l, { x: 60, y: 640 - l * 30, size: 13, font: f }); p.setRotation(degrees(turn)) } const o = path.join(F, word + '.pdf'); fs.writeFileSync(o, await d.save()); return o }
@@ -47,5 +48,48 @@ try {
   const m = await b.page(375, 740, { touch: true, scale: 2, awake: true }); await m.open(at); await m.shot(S + '/phone-start.jpg'); await put(m, lease, held); await m.until(drawn(4), 15000); await m.js(`document.querySelectorAll('#pages li')[0].click()`); await sleep(250); await m.shot(S + '/phone.jpg')
   ok('phone: nothing sticks out', (await m.js(`document.documentElement.scrollWidth-innerWidth`)) <= 0); await press(m, 'Write or sign'); await m.until(`document.querySelector('.big')?.dataset.ready`); await m.shot(S + '/phone-write.jpg')
   { const q = await b.page(375, 740, { awake: true }); await q.open(at); await put(q, holds); await q.until(drawn(1)); await sleep(100); const t = await q.js(`document.getElementById('said').textContent`); ok('says that attached files stay behind', /attached files of holds a file.pdf won't/.test(t), t) }
+  // files with a password. Made-up passwords, only for these files.
+  const PASS = 'Lemon tree 42 ü', words = ['Secret page one', 'Secret page two', 'Secret page three']
+  const make = (name, set) => { const o = path.join(F, name); fs.writeFileSync(o, lockedPdf(set)); return o }
+  const closed = make('lease with password.pdf', { kind: 'aes-256', user: PASS, words, objectStreams: true })
+  const limited = make('limits only.pdf', { kind: 'aes-128', owner: 'the boss', objectStreams: true, P: -4 & ~16 })
+  const forbidden = make('no changes.pdf', { kind: 'aes-128', owner: 'the boss', P: -4 & ~8 & ~1024 })
+  const both = make('two passwords.pdf', { kind: 'rc4-128', user: 'reader', owner: 'the boss', P: -4 & ~8 & ~1024 })
+  const tap = async (p, key, windowsVirtualKeyCode, text) => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode, text }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode }) }
+  const enter = (p) => tap(p, 'Enter', 13, '\r'), asked = `!!document.querySelector('#lock[open] #pass')`, gone = `!document.querySelector('#lock[open]')`
+  const typeIn = async (p, text) => { await p.send('Input.insertText', { text }); await enter(p) }
+  const said = (p) => p.js(`document.getElementById('said').textContent`), count = (p) => p.js(`document.querySelectorAll('#pages li').length`)
+  const has = (p) => p.js(`document.activeElement.id||document.activeElement.textContent`)
+  const r = await b.page(1360, 850, { awake: true }); await catchFiles(r); await r.open(at); await r.until(`document.getElementById('tools').children.length`)
+  await put(r, closed); await r.until(asked, 15000)
+  ok('asks for the password, names the file', (await r.js(`document.querySelector('#lock label').textContent`)) === 'Password for lease with password.pdf' && (await has(r)) === 'pass')
+  await r.shot(S + '/password-laptop.jpg')
+  await typeIn(r, 'not it'); await r.until(`document.getElementById('wrong').textContent`)
+  ok('a wrong password keeps the dialog, with a sentence and the field focused', (await r.js(asked)) && /doesn't open this file/.test(await r.js(`document.getElementById('wrong').textContent`)) && (await has(r)) === 'pass')
+  await r.shot(S + '/password-wrong-laptop.jpg')
+  const order = []; for (let i = 0; i < 3; i++) { await tap(r, 'Tab', 9); order.push(await has(r)); if (!i) { await enter(r); order.push(await r.js(`document.getElementById('pass').type`)); await enter(r) } }
+  ok('keyboard reaches Show, Skip and Open, and Show shows', order.join() === 'Show,text,Skip this file,Open' || order.join() === 'Hide,text,Skip this file,Open', order.join())
+  await r.js(`document.getElementById('pass').select();document.getElementById('pass').focus()`); await typeIn(r, PASS); await r.until(drawn(3), 20000)
+  ok('the right password opens it', (await r.js(gone)) && (await count(r)) === 3)
+  ok('says the saved file will have no password', (await said(r)) === "lease with password.pdf had a password. The PDF you save won't have one.", await said(r))
+  ok('the password is not kept', await r.js(`localStorage.length===0&&sessionStorage.length===0&&!document.getElementById('lock').children.length&&!document.documentElement.outerHTML.includes(${JSON.stringify(PASS)})`))
+  await press(r, 'Save PDF'); const open = await given(r, '.pdf'); fs.writeFileSync(path.join(S, 'unlocked.pdf'), open.bytes)
+  ok('saved without a password, same text', (await textOf(open.bytes)).join() === words.join() && !Buffer.from(open.bytes).includes('/Encrypt') && !Buffer.from(open.bytes).includes(PASS))
+  await put(r, closed); await r.until(asked, 15000); await tap(r, 'Escape', 27); await r.until(gone); await sleep(150)
+  ok('Escape skips the file', (await count(r)) === 3 && (await said(r)) === 'lease with password.pdf was not added.', await said(r))
+  await put(r, forbidden); await r.until(`/allow changes/.test(document.getElementById('said').textContent)`, 15000)
+  ok('the owner allows no changes: not added, not asked', (await r.js(gone)) && (await count(r)) === 3, await said(r))
+  await put(r, limited); await r.until(drawn(5), 20000); await sleep(100)
+  ok('limits only: opens without a question', (await r.js(gone)) && /set some limits. The PDF you save won't have them/.test(await said(r)), await said(r))
+  await put(r, both); await r.until(asked, 15000); await typeIn(r, 'reader'); await r.until(gone); await r.until(`/allow changes/.test(document.getElementById('said').textContent)`)
+  ok('the reading password is not enough when changes are forbidden', (await count(r)) === 5, await said(r))
+  await put(r, both); await r.until(asked, 15000); await typeIn(r, 'the boss'); await r.until(drawn(7), 20000)
+  ok("the owner's password is enough", (await count(r)) === 7)
+  const s = await b.page(375, 740, { touch: true, scale: 2, awake: true }); await s.open(at); await s.until(`document.getElementById('tools').children.length`)
+  await put(s, make('a very long name of a rental agreement signed by both sides 2026.pdf', { user: PASS })); await s.until(asked, 15000)
+  const fits = `(()=>{const d=document.getElementById('lock'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&d.scrollWidth<=d.clientWidth&&[...d.querySelectorAll('button,input')].every(x=>{const b=x.getBoundingClientRect();return b.left>=r.left&&b.right<=r.right&&b.height>=44})})()`
+  ok('phone: the dialog fits and its buttons are big enough', await s.js(fits)); await s.shot(S + '/password-phone.jpg')
+  await typeIn(s, 'not it'); await s.until(`document.getElementById('wrong').textContent`); ok('phone: still fits after a wrong password', await s.js(fits)); await s.shot(S + '/password-wrong-phone.jpg')
+  await press(s, 'Skip this file'); await s.until(gone); ok('phone: Skip this file', (await count(s)) === 0)
   ok('no errors in the browser', !b.errors.length, b.errors.join(' | '))
 } catch (e) { ok('ran to the end', false, e.message + ' ' + b.errors.join(' | ')) } finally { b.close(); server.close(); server.closeAllConnections() }

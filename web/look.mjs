@@ -3,6 +3,7 @@ import * as pdfjs from './vendor/pdfjs/pdf.min.mjs'
 import { LINE, BASE, sheetFor } from './make.mjs'
 import { shown, keptSize } from './core.mjs'
 import { readJpeg, kindOf } from './jpeg.mjs'
+import { unlock, mayChange } from './unlock.mjs'
 
 const at = (p) => new URL('./vendor/pdfjs/' + p, import.meta.url).href
 pdfjs.GlobalWorkerOptions.workerSrc = at('pdf.worker.min.mjs')
@@ -11,19 +12,37 @@ const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width
 const toBytes = async (c, type, q) => new Uint8Array(await (await new Promise((r) => c.toBlob(r, type, q))).arrayBuffer())
 
 const any = (x) => !!x && (x.size ?? Object.keys(x).length) > 0 // a Map or a plain object, depending on the version of pdf.js
-/** Opens one file. Gives { kind, bytes, name, pages: [{ index, w, h, base }] } or throws { why }. */
-export async function openFile(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer()), fail = (why) => Object.assign(new Error(why), { why })
+/**
+ * Opens one file. Gives { kind, bytes, name, pages: [{ index, w, h, base }] } or throws { why }.
+ * ask(name, check) asks the person for a password. check(password) gives the unlocked file, or null when it is wrong.
+ * It gives what check gave, or null when the person skips the file.
+ */
+export async function openFile(file, ask) {
+  let bytes = new Uint8Array(await file.arrayBuffer())
+  const fail = (why) => Object.assign(new Error(why), { why })
   if (!bytes.length) throw fail('empty')
   const kind = kindOf(bytes)
   if (kind === 'pdf') {
-    let doc
-    try { doc = await pdfjs.getDocument({ data: bytes.slice(), cMapUrl: at('cmaps/'), standardFontDataUrl: at('standard_fonts/'), wasmUrl: at('wasm/'), iccUrl: at('iccs/'), isEvalSupported: false, enableXfa: false }).promise } catch (e) { throw fail(e.name === 'PasswordException' ? 'locked' : 'broken') }
-    if ((await doc.getMetadata().catch(() => null))?.info?.EncryptFilterName) throw fail('locked') // opens, but doesn't let its pages be copied
+    const load = (password) => pdfjs.getDocument({ data: bytes.slice(), password, cMapUrl: at('cmaps/'), standardFontDataUrl: at('standard_fonts/'), wasmUrl: at('wasm/'), iccUrl: at('iccs/'), isEvalSupported: false, enableXfa: false }).promise
+    // a kind of lock unlock.mjs doesn't know is said as 'locked', with what to do instead
+    const open = (password) => unlock(bytes, password).catch((e) => { if (e.why === 'wrong') throw e; throw fail(e.why === 'broken' ? 'broken' : 'locked') })
+    let doc, key, asked = false, limits = false
+    try { doc = await load() } catch (e) { if (e.name !== 'PasswordException') throw fail('broken'); asked = true }
+    if (asked) {
+      key = await ask(file.name, (typed) => open(typed).catch((e) => { if (e.why === 'wrong') return null; throw e }))
+      if (!key) throw fail('skipped')
+      doc = await load(key.open).catch(() => { throw fail('locked') })
+    } else if ((await doc.getMetadata().catch(() => null))?.info?.EncryptFilterName) key = await open('').catch((e) => { throw e.why === 'wrong' ? fail('locked') : e }) // opens without a password, but is locked all the same
+    if (key) {
+      const flags = await doc.getPermissions()
+      if (!mayChange(flags, key)) throw fail('owner')
+      limits = !asked && !key.owner && !!flags
+      bytes = key.bytes // from here on the file without its lock, so it can be saved like any other
+    }
     const pages = []
     for (let i = 0; i < doc.numPages; i++) { const p = await doc.getPage(i + 1), v = p.getViewport({ scale: 1 }); pages.push({ index: i, w: v.width, h: v.height, base: p.rotate }) }
     const extras = { marks: !!(await doc.getOutline().catch(() => null))?.length, files: any(await doc.getAttachments().catch(() => null)) }
-    return { kind: 'pdf', name: file.name, bytes, doc, pages, extras }
+    return { kind: 'pdf', name: file.name, bytes, doc, pages, extras, hadPassword: asked, limits }
   }
   if (!kind) throw fail('unknown')
   try { return await openPhoto(kind, bytes, file) } catch { throw fail('broken') }
