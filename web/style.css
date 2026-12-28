@@ -68,13 +68,13 @@ dialog::backdrop{background:#04201bb8}
 dialog button{background:#e8efec;color:var(--ink)}dialog button:hover{background:#d8e4df}
 #menu,#pen,#lock{width:min(460px,calc(100vw - 24px));border-radius:8px;padding:24px}
 #menu h2,#pen h2,#lock h2{font-size:21px;letter-spacing:-.015em}
-#menu .ways{display:grid;gap:8px;margin-top:20px}#menu .ways button{text-align:left;min-height:50px}
+#menu .ways{display:grid;gap:8px;margin-top:20px}#menu .ways button{text-align:left;min-height:50px;white-space:normal}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #menu label{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:16px;min-height:44px}
 #menu select{height:44px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 10px}
 #menu input[type=checkbox]{width:24px;height:24px;accent-color:#0d5247}
 #menu small{display:block;color:var(--soft);font-size:14px}
-#menu .end,#pen .end,#lock .end{display:flex;justify-content:end;gap:8px;margin-top:20px}
+#menu .end,#pen .end,#lock .end{display:flex;flex-wrap:wrap;justify-content:end;gap:8px;margin-top:20px}
 #lock label{display:block;margin-top:14px;overflow-wrap:anywhere}
 #lock .field{display:flex;gap:8px;margin-top:5px}#lock input{flex:1;min-width:0;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:6px;font-size:16px}
 #lock input::-ms-reveal{display:none}
@@ -114,4 +114,5 @@ dialog button{background:#e8efec;color:var(--ink)}dialog button:hover{background
 #desk .strip{flex-wrap:wrap;gap:6px;padding:8px 10px}#desk .strip button{padding:0 11px;font-size:15px}#desk .strip h2{display:none}
 }
 @media (max-width:420px){.tools button{white-space:normal;line-height:1.15}}
+@media (max-width:350px){.name{font-size:16px}.tools button{padding:0 8px;font-size:15px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
