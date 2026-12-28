@@ -1,5 +1,5 @@
 // Keeps the app on the device, so it opens without internet. VERSION is raised with every release.
-const VERSION = 'free-pdf 0.4.0'
+const VERSION = 'free-pdf 0.5.0'
 const FILES = ['./', 'style.css', 'app.mjs', 'give.mjs', 'core.mjs', 'look.mjs', 'make.mjs', 'unlock.mjs', 'jpeg.mjs', 'heic.mjs', 'zip.mjs', 'words.mjs', 'lang.mjs', 'es/', 'words.es.mjs', 'es/app.webmanifest', 'icon.svg', 'icon-192.png', 'app.webmanifest', 'vendor/pdf-lib.min.mjs', 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs', 'vendor/heif/libheif-bundle.mjs']
 addEventListener('install', (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())))
 addEventListener('activate', (e) => e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((k) => k.startsWith('free-pdf ') && k !== VERSION).map((k) => caches.delete(k)))).then(() => clients.claim())))

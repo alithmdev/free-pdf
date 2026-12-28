@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-28)
 
 - In Spanish too, at alithm.dev/pdf/es/, with a link between the two languages on the start page. The installed app starts in the language you chose last, or else in the language of your computer.
 
