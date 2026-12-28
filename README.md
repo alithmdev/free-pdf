@@ -24,6 +24,7 @@ Put PDFs, photos and iPhone photos on one table, sort the pages, write on them, 
 - The signature is a picture on the page. It is not a digital certificate.
 - PDFs protected with a password can't be opened yet, even when the password only stops changes. The app tells you what to do instead.
 - Filled-in form fields become part of the page, so they can't get lost. They can't be changed afterwards.
+- Bookmarks and files attached inside a PDF aren't copied. The app says so when a PDF has them.
 - "Smaller file" changes photos stored as JPEG. Scans stored in other ways stay as they are.
 
 Something wrong or missing? [Tell us](https://github.com/alithmdev/free-pdf/issues). Please don't attach private papers.

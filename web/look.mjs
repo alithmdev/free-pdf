@@ -1,7 +1,7 @@
 // Shows pages. PDFs are drawn by pdf.js, photos by the browser itself. Every picture is made only when it is needed.
 import * as pdfjs from './vendor/pdfjs/pdf.min.mjs'
 import { LINE, BASE, sheetFor } from './make.mjs'
-import { shown } from './core.mjs'
+import { shown, keptSize } from './core.mjs'
 import { readJpeg, kindOf } from './jpeg.mjs'
 
 const at = (p) => new URL('./vendor/pdfjs/' + p, import.meta.url).href
@@ -10,6 +10,7 @@ export const FONT = 'Arial, "Liberation Sans", Helvetica, sans-serif'
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) })
 const toBytes = async (c, type, q) => new Uint8Array(await (await new Promise((r) => c.toBlob(r, type, q))).arrayBuffer())
 
+const any = (x) => !!x && (x.size ?? Object.keys(x).length) > 0 // a Map or a plain object, depending on the version of pdf.js
 /** Opens one file. Gives { kind, bytes, name, pages: [{ index, w, h, base }] } or throws { why }. */
 export async function openFile(file) {
   const bytes = new Uint8Array(await file.arrayBuffer()), fail = (why) => Object.assign(new Error(why), { why })
@@ -21,7 +22,8 @@ export async function openFile(file) {
     if ((await doc.getMetadata().catch(() => null))?.info?.EncryptFilterName) throw fail('locked') // opens, but doesn't let its pages be copied
     const pages = []
     for (let i = 0; i < doc.numPages; i++) { const p = await doc.getPage(i + 1), v = p.getViewport({ scale: 1 }); pages.push({ index: i, w: v.width, h: v.height, base: p.rotate }) }
-    return { kind: 'pdf', name: file.name, bytes, doc, pages }
+    const extras = { marks: !!(await doc.getOutline().catch(() => null))?.length, files: any(await doc.getAttachments().catch(() => null)) }
+    return { kind: 'pdf', name: file.name, bytes, doc, pages, extras }
   }
   if (!kind) throw fail('unknown')
   try { return await openPhoto(kind, bytes, file) } catch { throw fail('broken') }
@@ -36,8 +38,8 @@ async function openPhoto(kind, bytes, file) {
   let c
   if (kind === 'heic') c = await heic(file, bytes)
   else { const b = await createImageBitmap(new Blob([bytes])); c = canvas(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0); b.close() }
-  const most = 5000, k = Math.min(1, most / Math.max(c.width, c.height))
-  if (k < 1) { const d = canvas(c.width * k, c.height * k); d.getContext('2d').drawImage(c, 0, 0, d.width, d.height); c = d }
+  const z = keptSize(c.width, c.height)
+  if (z.w < c.width) { const d = canvas(z.w, z.h); d.getContext('2d').drawImage(c, 0, 0, d.width, d.height); c = d }
   const type = kind === 'jpeg' || kind === 'heic' || (bytes.length > 3e6 && !seeThrough(c)) ? 'jpeg' : 'png' // screenshots stay sharp
   return done(type, await toBytes(c, 'image/' + type, 0.92), c.width, c.height, 0, kind === 'heic' || kind === 'jpeg')
 }

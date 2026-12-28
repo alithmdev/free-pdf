@@ -10,6 +10,7 @@ const exif = Buffer.concat([Buffer.from('Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0
 const held = path.join(F, 'phone photo.jpg'); fs.writeFileSync(held, Buffer.concat([up.subarray(0, 2), Buffer.from([0xff, 0xe1, 0, exif.length + 2]), exif, up.subarray(2)]))
 const lease = await doc(3, 'Lease'), side = await doc(1, 'Sideways', 90)
 fs.writeFileSync(path.join(F, 'broken.pdf'), '%PDF-1.7 nothing else'); fs.writeFileSync(path.join(F, 'notes.pdf'), 'just text')
+const kept = await PDFDocument.create(); kept.addPage([612, 792]); await kept.attach(new Uint8Array([1, 2, 3]), 'a.bin'); const holds = path.join(F, 'holds a file.pdf'); fs.writeFileSync(holds, await kept.save())
 const server = await serve(0), at = 'http://localhost:' + server.address().port + '/', b = await edge([])
 const put = async (p, ...f) => { const { root } = await p.send('DOM.getDocument'), { nodeId } = await p.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#files' }); await p.send('DOM.setFileInputFiles', { nodeId, files: f.map((x) => path.resolve(x)) }) }
 const press = (p, text) => p.js(`(()=>{const b=[...document.querySelectorAll('dialog[open] button, #tools button, #acts button')].filter(b=>b.textContent===${JSON.stringify(text)}&&b.offsetParent).at(-1); if(!b)throw Error('no button '+${JSON.stringify(text)}); b.click()})()`)
@@ -45,5 +46,6 @@ try {
   await p.js(`document.querySelector('#acts button:last-child').click();document.querySelector('#pages li').focus()`); await key('End'); await key('Delete'); ok('removed by keyboard', (await p.js(`document.querySelectorAll('#pages li').length`)) === 6); await key('z', 2); ok('and back', (await p.js(`document.querySelectorAll('#pages li').length`)) === 7)
   const m = await b.page(375, 740, { touch: true, scale: 2, awake: true }); await m.open(at); await m.shot(S + '/phone-start.jpg'); await put(m, lease, held); await m.until(drawn(4), 15000); await m.js(`document.querySelectorAll('#pages li')[0].click()`); await sleep(250); await m.shot(S + '/phone.jpg')
   ok('phone: nothing sticks out', (await m.js(`document.documentElement.scrollWidth-innerWidth`)) <= 0); await press(m, 'Write or sign'); await m.until(`document.querySelector('.big')?.dataset.ready`); await m.shot(S + '/phone-write.jpg')
+  { const q = await b.page(375, 740, { awake: true }); await q.open(at); await put(q, holds); await q.until(drawn(1)); await sleep(100); const t = await q.js(`document.getElementById('said').textContent`); ok('says that attached files stay behind', /attached files of holds a file.pdf won't/.test(t), t) }
   ok('no errors in the browser', !b.errors.length, b.errors.join(' | '))
 } catch (e) { ok('ran to the end', false, e.message + ' ' + b.errors.join(' | ')) } finally { b.close(); server.close(); server.closeAllConnections() }

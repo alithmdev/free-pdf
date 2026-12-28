@@ -60,3 +60,9 @@ export function saveName(names, extra = '') {
   const one = (names[0] || 'pages').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'pages'
   return one + (names.length > 1 ? ' and ' + (names.length - 1) + ' more' : '') + extra
 }
+
+/** The size a picture is kept at. It counts all dots, so a long screenshot keeps its width and stays readable. */
+export function keptSize(w, h, dots = 25e6, side = 16000) {
+  const k = Math.min(1, Math.sqrt(dots / (w * h)), side / Math.max(w, h))
+  return k === 1 ? { w, h } : { w: Math.max(1, Math.floor(w * k)), h: Math.max(1, Math.floor(h * k)) }
+}

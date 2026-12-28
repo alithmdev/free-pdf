@@ -73,3 +73,8 @@ test('letters the font does not have go in as a picture', async () => {
   const out = await makePdf([p], await files(source(1)), { tools: { textPicture: async (m) => { asked.push(m.text); return { bytes: png, w: 20, h: 10 } } } })
   assert.deepEqual(asked, ['你好']); assert.ok(out.length > 500)
 })
+test('a long screenshot stays readable, a huge picture gets smaller', () => {
+  assert.deepEqual(c.keptSize(1080, 15000), { w: 1080, h: 15000 })
+  const g = c.keptSize(16320, 12240); assert.ok(g.w * g.h <= 25e6 && g.w > 4000 && Math.abs(g.w / g.h - 4 / 3) < 0.01)
+  assert.equal(c.keptSize(900, 30000).h, 16000); assert.deepEqual(c.keptSize(200000, 1), { w: 16000, h: 1 })
+})

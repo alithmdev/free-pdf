@@ -74,7 +74,7 @@ function bar() {
 }
 const first = () => pages.find((p) => chosen.has(p.id))
 function range() {
-  return el('input', { id: 'range', placeholder: W.range, 'aria-label': W.range, inputMode: 'text', autocomplete: 'off', onkeydown: (e) => {
+  return el('input', { id: 'range', placeholder: W.rangeShort, 'aria-label': W.range, inputMode: 'text', autocomplete: 'off', onkeydown: (e) => {
     if (e.key !== 'Enter') return
     const got = C.readRange(e.target.value, pages.length)
     if (!got) return say(W.badRange(pages.length), true)
@@ -145,17 +145,18 @@ addEventListener('paste', (e) => { if (e.clipboardData?.files.length && !documen
 
 // ---- files in
 async function add(list) {
-  const fresh = [], wrong = []; let hidden = 0
+  const fresh = [], wrong = [], notes = []; let hidden = 0
   for (const f of list) {
     say(W.reading(f.name), false, true)
     try {
       const got = await openFile(f), id = 'f' + ++fileNo
-      files.set(id, got); if (got.kind === 'photo' && got.hidden) hidden++
+      files.set(id, got); if (got.kind === 'photo' && got.hidden) hidden++; if (got.extras?.marks || got.extras?.files) notes.push(W.extras(f.name, got.extras))
       for (const p of got.pages) { const s = got.kind === 'pdf' ? p : sheetFor(...(p.base % 180 ? [got.h, got.w] : [got.w, got.h]), paper); fresh.push(C.page(id, p.index, s.w, s.h, p.base)) }
     } catch (e) { console.warn(f.name, e); wrong.push(W[e.why ?? 'broken'](f.name)) }
   }
   if (fresh.length) change([...pages, ...fresh])
-  if (wrong.length) say(wrong.join(' '), true); else if (hidden) say(W.hidden(hidden)); else say('')
+  if (hidden) notes.push(W.hidden(hidden))
+  say([...wrong, ...notes].join(' '), wrong.length > 0)
 }
 const pick = () => $('files').click()
 $('choose').onclick = pick
