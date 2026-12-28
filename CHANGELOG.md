@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-28)
 
 - Page numbers, if you want them: "1" or "1 of 5" at the bottom of every page. Choose it in the menu next to Save PDF. The pages on the table show them. A PDF that has numbers already gets a second one.
 - Black, blue or red ink for text, dates, check marks and your signature. What is on the page can be changed afterwards.
