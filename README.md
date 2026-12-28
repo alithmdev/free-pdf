@@ -8,7 +8,7 @@ Put PDFs, photos and iPhone photos on one table, sort the pages, write on them, 
 
 ## What it does
 
-- Opens PDF, JPG, PNG, WebP and iPhone photos (HEIC).
+- Opens PDF, JPG, PNG, WebP and iPhone photos (HEIC). A PDF with a password opens too, when you know the password.
 - Sorts pages by dragging, or with the keyboard. Turn, copy, remove, undo.
 - Writes on a page: text, date, check marks, and a signature you draw or type.
 - Saves everything as one PDF, only the pages you chose, each page as its own PDF, or pages as JPG pictures.
@@ -22,7 +22,9 @@ Put PDFs, photos and iPhone photos on one table, sort the pages, write on them, 
 
 - The installers aren't signed, so Windows and Mac warn you before the first start. [The release page](https://github.com/alithmdev/free-pdf/releases/latest) says what that means and how to check a file.
 - The signature is a picture on the page. It is not a digital certificate.
-- PDFs protected with a password can't be opened yet, even when the password only stops changes. The app tells you what to do instead.
+- A PDF with a password is opened on your device, and the password is not stored. The PDF you save has no password and none of the limits of the old one, such as "no printing".
+- When the owner of a PDF doesn't allow changes, the app doesn't add it. If the app asks for a password, the owner's password lets you in.
+- PDFs locked in other ways, such as with a certificate, can't be opened. The app tells you what to do instead.
 - Filled-in form fields become part of the page, so they can't get lost. They can't be changed afterwards.
 - Bookmarks and files attached inside a PDF aren't copied. The app says so when a PDF has them.
 - "Smaller file" changes photos stored as JPEG. Scans stored in other ways stay as they are.

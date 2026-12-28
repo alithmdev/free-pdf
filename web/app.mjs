@@ -143,16 +143,42 @@ addEventListener('drop', (e) => {
 })
 addEventListener('paste', (e) => { if (e.clipboardData?.files.length && !document.querySelector('dialog[open]')) add([...e.clipboardData.files]) })
 
+// ---- a file with a password. The password stays in the field and is gone with the dialog.
+let asking = Promise.resolve()
+const ask = (name, check) => (asking = asking.catch(() => {}).then(() => question(name, check))) // one file at a time
+function question(name, check) {
+  return new Promise((yes, no) => {
+    const w = W.lock, d = $('lock'); let got = null, broke, busy = false, gone = false
+    const field = el('input', { type: 'password', id: 'pass', autocomplete: 'off', spellcheck: false, autocapitalize: 'off' }), wrong = el('p', { id: 'wrong', role: 'alert' })
+    const show = button(w.show, () => { const hidden = field.type === 'password'; field.type = hidden ? 'text' : 'password'; show.textContent = hidden ? w.hide : w.show })
+    const submit = async (e) => {
+      e.preventDefault()
+      if (busy) return
+      busy = true; wrong.textContent = ''; field.removeAttribute('aria-invalid')
+      try { got = await check(field.value) } catch (e) { broke = e }
+      busy = false
+      if (gone) return
+      if (got || broke) return d.close()
+      wrong.textContent = w.wrong; field.setAttribute('aria-invalid', 'true'); field.focus(); field.select()
+    }
+    d.onclose = () => { gone = true; field.value = ''; d.replaceChildren(); broke ? no(broke) : yes(got) } // Escape ends here too, and skips the file
+    field.setAttribute('aria-describedby', 'wrong'); d.setAttribute('aria-label', w.title)
+    d.replaceChildren(el('h2', {}, w.title), el('form', { onsubmit: submit }, el('label', { htmlFor: 'pass' }, w.label(name)), el('div', { className: 'field' }, field, show), wrong,
+      el('div', { className: 'end' }, button(w.skip, () => d.close()), el('button', { type: 'submit', className: 'main' }, w.open))))
+    d.showModal(); field.focus()
+  })
+}
+
 // ---- files in
 async function add(list) {
   const fresh = [], wrong = [], notes = []; let hidden = 0
   for (const f of list) {
     say(W.reading(f.name), false, true)
     try {
-      const got = await openFile(f), id = 'f' + ++fileNo
-      files.set(id, got); if (got.kind === 'photo' && got.hidden) hidden++; if (got.extras?.marks || got.extras?.files) notes.push(W.extras(f.name, got.extras))
+      const got = await openFile(f, ask), id = 'f' + ++fileNo
+      files.set(id, got); if (got.hadPassword) notes.push(W.hadPassword(f.name)); if (got.kind === 'photo' && got.hidden) hidden++; if (got.extras?.marks || got.extras?.files) notes.push(W.extras(f.name, got.extras))
       for (const p of got.pages) { const s = got.kind === 'pdf' ? p : sheetFor(...(p.base % 180 ? [got.h, got.w] : [got.w, got.h]), paper); fresh.push(C.page(id, p.index, s.w, s.h, p.base)) }
-    } catch (e) { console.warn(f.name, e); wrong.push(W[e.why ?? 'broken'](f.name)) }
+    } catch (e) { if (e.why === 'skipped') notes.push(W.skipped(f.name)); else { console.warn(f.name, e); wrong.push(W[e.why ?? 'broken'](f.name)) } }
   }
   if (fresh.length) change([...pages, ...fresh])
   if (hidden) notes.push(W.hidden(hidden))
