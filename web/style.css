@@ -20,7 +20,7 @@ button.main:hover{background:#ffdf72}
 .tools .gap{flex:1}
 .save{display:flex;gap:2px}
 .save button:first-child{border-radius:6px 0 0 6px}.save button:last-child{border-radius:0 6px 6px 0;padding:0 12px}
-main{flex:1;display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column;overflow-x:clip}
 #start{flex:1;display:grid;place-items:center;padding:40px 18px 90px}
 .sheet{position:relative;width:min(560px,100%);color:var(--ink);padding:clamp(28px,6vw,60px) clamp(24px,6vw,56px);transform:rotate(-1.4deg)}
 .sheet:before,.sheet:after{content:"";position:absolute;inset:0;z-index:-1;background:var(--paper);box-shadow:0 1px 2px #0005,0 18px 44px -8px #0007}
