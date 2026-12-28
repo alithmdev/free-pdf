@@ -112,9 +112,15 @@ test('a damaged lock gives a reason, not a crash', async () => {
 
 test('what the owner forbids', async () => {
   const no = -4 & ~8 & ~1024
-  for (const [kind, P, may] of [['aes-128', -4, true], ['aes-128', no, false], ['aes-128', -4 & ~8, true], ['aes-128', -4 & ~1024, true], ['aes-256', no, false], ['rc4-40', -4 & ~8, false], ['rc4-40', -4, true]]) {
+  for (const [kind, P, may] of [['aes-128', -4, true], ['aes-128', no, false], ['aes-128', -4 & ~8, true], ['aes-128', -4 & ~1024, true], ['aes-256', no, false], ['aes-128', -4 & ~4, false], ['aes-128', -4 & ~16, true], ['rc4-40', -4 & ~8, false], ['rc4-40', -4, true]]) {
     const file = lockedPdf({ kind, owner: 'boss', P }), flags = await permissionsOf(file), anyone = await unlock(file)
     assert.equal(mayChange(flags, anyone), may, `${kind} ${P}`)
     assert.equal(mayChange(await permissionsOf(file, 'boss'), await unlock(file, 'boss')), true, 'the owner may')
   }
+})
+
+test('signs nobody sees in a password are left out, like the standard says', async () => {
+  const file = lockedPdf({ kind: 'aes-256', user: 'open sesame' })
+  assert.ok((await unlock(file, 'open\u00a0ses\u00adame')).bytes.length)
+  await assert.rejects(unlock(file, 'opensesame'), { why: 'wrong' })
 })

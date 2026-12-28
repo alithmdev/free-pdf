@@ -26,7 +26,7 @@ export async function openFile(file, ask) {
     const load = (password) => pdfjs.getDocument({ data: bytes.slice(), password, cMapUrl: at('cmaps/'), standardFontDataUrl: at('standard_fonts/'), wasmUrl: at('wasm/'), iccUrl: at('iccs/'), isEvalSupported: false, enableXfa: false }).promise
     // a kind of lock unlock.mjs doesn't know is said as 'locked', with what to do instead
     const open = (password) => unlock(bytes, password).catch((e) => { if (e.why === 'wrong') throw e; throw fail(e.why === 'broken' ? 'broken' : 'locked') })
-    let doc, key, asked = false
+    let doc, key, asked = false, limits = false
     try { doc = await load() } catch (e) { if (e.name !== 'PasswordException') throw fail('broken'); asked = true }
     if (asked) {
       key = await ask(file.name, (typed) => open(typed).catch((e) => { if (e.why === 'wrong') return null; throw e }))
@@ -34,13 +34,15 @@ export async function openFile(file, ask) {
       doc = await load(key.open).catch(() => { throw fail('locked') })
     } else if ((await doc.getMetadata().catch(() => null))?.info?.EncryptFilterName) key = await open('').catch((e) => { throw e.why === 'wrong' ? fail('locked') : e }) // opens without a password, but is locked all the same
     if (key) {
-      if (!mayChange(await doc.getPermissions(), key)) throw fail('owner')
+      const flags = await doc.getPermissions()
+      if (!mayChange(flags, key)) throw fail('owner')
+      limits = !asked && !key.owner && !!flags
       bytes = key.bytes // from here on the file without its lock, so it can be saved like any other
     }
     const pages = []
     for (let i = 0; i < doc.numPages; i++) { const p = await doc.getPage(i + 1), v = p.getViewport({ scale: 1 }); pages.push({ index: i, w: v.width, h: v.height, base: p.rotate }) }
     const extras = { marks: !!(await doc.getOutline().catch(() => null))?.length, files: any(await doc.getAttachments().catch(() => null)) }
-    return { kind: 'pdf', name: file.name, bytes, doc, pages, extras, hadPassword: asked }
+    return { kind: 'pdf', name: file.name, bytes, doc, pages, extras, hadPassword: asked, limits }
   }
   if (!kind) throw fail('unknown')
   try { return await openPhoto(kind, bytes, file) } catch { throw fail('broken') }

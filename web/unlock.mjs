@@ -87,10 +87,12 @@ async function hardened(pw, salt, extra, R) { // algorithm 2.B
   }
   return k.subarray(0, 32)
 }
+// RFC 4013: signs nobody sees are left out, every kind of space is a space.
+const prepared = (s) => s.replace(/[\u00ad\u034f\u1806\u180b-\u180d\u200b-\u200d\u2060\ufe00-\ufe0f\ufeff]/g, '').replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, ' ').normalize('NFKC')
 /** Gives { key, owner, open } or null. `open` is what pdf.js needs to hear to open the same file. */
 async function findKey(e, typed) {
   if (e.V === 5) {
-    for (const form of new Set([typed.normalize('NFKC'), typed])) {
+    for (const form of new Set([prepared(typed), typed])) {
       const pw = utf8(form).subarray(0, 127), U = e.U.subarray(0, 48)
       const fits = async (entry, extra) => same(await hardened(pw, entry.subarray(32, 40), extra, e.R), entry.subarray(0, 32))
       const unwrap = async (entry, extra, box) => decrypt(await aes(await hardened(pw, entry.subarray(40, 48), extra, e.R)), new Uint8Array(16), box)
@@ -316,5 +318,6 @@ export async function unlock(bytes, password = '') {
   return { bytes: join(out), owner: found.owner, R: e.R, open: found.open }
 }
 
-/** May the pages be put in a new order? flags: the Set that pdf.js getPermissions() gives. Before R 3 putting pages together was part of changing them. */
-export const mayChange = (flags, { owner, R }) => owner || !flags || flags.has(8) || (R >= 3 && flags.has(1024))
+/** May the pages be put in a new order? flags: the Set that pdf.js getPermissions() gives. Before R 3 putting pages together was part of changing them.
+ * Printing has to be allowed too: the saved file can be printed by anybody. */
+export const mayChange = (flags, { owner, R }) => owner || !flags || (flags.has(4) && (flags.has(8) || (R >= 3 && flags.has(1024))))

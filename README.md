@@ -22,8 +22,8 @@ Put PDFs, photos and iPhone photos on one table, sort the pages, write on them, 
 
 - The installers aren't signed, so Windows and Mac warn you before the first start. [The release page](https://github.com/alithmdev/free-pdf/releases/latest) says what that means and how to check a file.
 - The signature is a picture on the page. It is not a digital certificate.
-- A PDF with a password is opened on your device, and the password is not stored. The PDF you save has no password and none of the limits of the old one, such as "no printing".
-- When the owner of a PDF doesn't allow changes, the app doesn't add it. If the app asks for a password, the owner's password lets you in.
+- A PDF with a password is opened on your device, and the password is not stored. The PDF you save has no password and none of the limits of the old one, such as "no copying". The app says so.
+- When the owner of a PDF doesn't allow changes or printing, the app doesn't add it. If the app asks for a password, the owner's password lets you in.
 - PDFs locked in other ways, such as with a certificate, can't be opened. The app tells you what to do instead.
 - Filled-in form fields become part of the page, so they can't get lost. They can't be changed afterwards.
 - Bookmarks and files attached inside a PDF aren't copied. The app says so when a PDF has them.

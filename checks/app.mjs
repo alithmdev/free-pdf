@@ -52,7 +52,7 @@ try {
   const PASS = 'Lemon tree 42 ü', words = ['Secret page one', 'Secret page two', 'Secret page three']
   const make = (name, set) => { const o = path.join(F, name); fs.writeFileSync(o, lockedPdf(set)); return o }
   const closed = make('lease with password.pdf', { kind: 'aes-256', user: PASS, words, objectStreams: true })
-  const limited = make('limits only.pdf', { kind: 'aes-128', owner: 'the boss', objectStreams: true })
+  const limited = make('limits only.pdf', { kind: 'aes-128', owner: 'the boss', objectStreams: true, P: -4 & ~16 })
   const forbidden = make('no changes.pdf', { kind: 'aes-128', owner: 'the boss', P: -4 & ~8 & ~1024 })
   const both = make('two passwords.pdf', { kind: 'rc4-128', user: 'reader', owner: 'the boss', P: -4 & ~8 & ~1024 })
   const tap = async (p, key, windowsVirtualKeyCode, text) => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode, text }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode }) }
@@ -80,7 +80,7 @@ try {
   await put(r, forbidden); await r.until(`/allow changes/.test(document.getElementById('said').textContent)`, 15000)
   ok('the owner allows no changes: not added, not asked', (await r.js(gone)) && (await count(r)) === 3, await said(r))
   await put(r, limited); await r.until(drawn(5), 20000); await sleep(100)
-  ok('limits only: opens without a question', (await r.js(gone)) && !/password/.test(await said(r)), await said(r))
+  ok('limits only: opens without a question', (await r.js(gone)) && /set some limits. The PDF you save won't have them/.test(await said(r)), await said(r))
   await put(r, both); await r.until(asked, 15000); await typeIn(r, 'reader'); await r.until(gone); await r.until(`/allow changes/.test(document.getElementById('said').textContent)`)
   ok('the reading password is not enough when changes are forbidden', (await count(r)) === 5, await said(r))
   await put(r, both); await r.until(asked, 15000); await typeIn(r, 'the boss'); await r.until(drawn(7), 20000)
