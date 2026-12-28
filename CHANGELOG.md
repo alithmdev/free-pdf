@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3 (2026-12-28)
+
+- iPhone photos keep their colors. Strong greens, blues and reds came out a little dull in browsers that can't open these photos themselves.
+
 ## 0.5.2 (2026-12-28)
 
 - Bookmarks come along. They lead to the right page after sorting, and files put together keep theirs one after the other. The bookmark of a page you take out goes with the page.

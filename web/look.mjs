@@ -81,7 +81,7 @@ async function heic(file, bytes) {
     helper.postMessage({ id, bytes: bytes.slice() })
   })
   const c = canvas(got.w, got.h)
-  c.getContext('2d').putImageData(new ImageData(got.pixels, got.w, got.h), 0, 0)
+  c.getContext('2d').putImageData(new ImageData(got.pixels, got.w, got.h, { colorSpace: got.colors }), 0, 0)
   return c
 }
 const bitmap = (f) => createImageBitmap(new Blob([f.bytes], { type: 'image/' + f.type }), { imageOrientation: 'none' })
